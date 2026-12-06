@@ -380,7 +380,7 @@ function cajaCalc(c){
 const arqTotal=()=>DEN.reduce((s,d)=>s+d*num(arq[d]),0)+num(arq.mon);
 function difHtml(d){return d===0?['Caja cuadrada ✓','dif-ok']:d>0?['Sobrante '+money(d),'dif-mas']:['Faltante '+money(-d),'dif-menos']}
 function updArq(){const t=$('#arqTot');if(!t)return;const tot=arqTotal(),d=tot-num(t.dataset.esp);t.textContent=money(tot);DEN.forEach(x=>{const e=document.getElementById('dn'+x);if(e)e.textContent=money(x*num(arq[x]))});const f=$('#arqDif'),[tx,cl]=difHtml(d);f.textContent=tx;f.className=cl}
-const repName=()=>access?.reportName||'Marcelo Lambrecht',repPhone=()=>String(access?.reportPhone||'').replace(/\D/g,'');
+const repName=()=>access?.reportName||'Marcelo Lambrecht',repPhone=()=>String(access?.reportPhone??'5493794045408').replace(/\D/g,'');
 function cierreVals(c){const k=(c.ventasEf===undefined)?cajaCalc(c):null;return {ef:k?k.ventasEf:num(c.ventasEf),mp:k?k.ventasMp:num(c.ventasMp),ret:k?k.ret:num(c.retiros),ing:k?k.ing:num(c.ingresos)}}
 function cierreTxt(c){const v=cierreVals(c),d=num(c.contado)-num(c.esperado),mv=c.movimientos||[];
   return `*Cierre de caja · Aura*\n${new Date(c.abiertaAt).toLocaleDateString('es-AR')} · ${hora(c.abiertaAt)} a ${hora(c.cerradaAt)}\nAbrió: ${c.abiertaPor||'—'} · Cerró: ${c.cerradaPor||'—'}\n\nFondo inicial: ${money(c.fondo)}\nVentas en efectivo: ${money(v.ef)}\nIngresos: ${money(v.ing)}\nRetiros: ${money(v.ret)}${mv.filter(x=>x.t==='retiro').map(x=>`\n  · ${hora(x.at)} ${x.motivo}: ${money(x.monto)}`).join('')}\n\n*Efectivo esperado: ${money(c.esperado)}*\n*Efectivo contado: ${money(c.contado)}*\n*${difHtml(d)[0]}*\n\nMercado Pago: ${money(v.mp)}\nTotal vendido: ${money(v.ef+v.mp)}${c.pedidos!==undefined?`\nPedidos: ${num(c.pedidos)}`:''}${c.obs?`\n\nObs: ${c.obs}`:''}`}
@@ -399,7 +399,7 @@ function printCierre(c){const v=cierreVals(c),d=num(c.contado)-num(c.esperado),m
 }
 function cierreCard(c){const d=num(c.contado)-num(c.esperado),[tx,cl]=difHtml(d);return `<section class="box"><h2 style="font-size:20px;margin:0 0 8px">Último cierre · ${hora(c.abiertaAt)} a ${hora(c.cerradaAt)}</h2>
   <div class="arqsum"><div>Esperado<b class="money">${money(c.esperado)}</b></div><div>Contado<b class="money">${money(c.contado)}</b></div><div class="${cl}" style="grid-column:1/-1;text-align:center;font-size:20px;font-weight:800;border-radius:12px;padding:12px">${tx}</div></div>
-  ${c.obs?`<p class="mute" style="margin:0 0 8px">Obs: ${esc(c.obs)}</p>`:''}<div class="acts"><button class="btn" data-a="cjprint" data-v="${esc(c.id)}">Imprimir reporte</button>${repPhone()?`<a class="btn wa" href="${esc(waLink(repPhone(),cierreTxt(c)))}" target="_blank" rel="noopener">Enviar a ${esc(repName().split(' ')[0])} por WhatsApp</a>`:`<span class="mute" style="font-size:15px">Cargá el WhatsApp de ${esc(repName())} en Accesos y alertas para enviarle el reporte.</span>`}<button class="btn ghost wide" data-a="cjcopy" data-v="${esc(c.id)}">Copiar resumen</button></div></section>`}
+  ${c.obs?`<p class="mute" style="margin:0 0 8px">Obs: ${esc(c.obs)}</p>`:''}<div class="acts"><button class="btn" data-a="cjprint" data-v="${esc(c.id)}">Imprimir reporte</button>${repPhone()?`<a class="btn wa" href="${esc(waLink(repPhone(),cierreTxt(c)))}" target="_blank" rel="noopener">Enviar reporte de caja</a>`:`<span class="mute" style="font-size:15px">Falta cargar el WhatsApp para enviar el reporte (Administración → Accesos y alertas).</span>`}${role==='admin'?`<button class="btn ghost sm wide" data-a="gorep">Cambiar el número del reporte</button>`:''}<button class="btn ghost wide" data-a="cjcopy" data-v="${esc(c.id)}">Copiar resumen</button></div></section>`}
 const archivables=()=>orders.filter(o=>['entregado','cancelado'].includes(o.status)&&!['verificar','rechazado'].includes(o.cobro?.estado));
 async function closeCaja(){const c=cajaAbierta();if(!c)return;const k=cajaCalc(c),tot=arqTotal(),arch=archivables();
   try{await db.doc('cajas/'+c.id).update({estado:'cerrada',cerradaAt:Date.now(),cerradaPor:ROLN[role]||'',contado:tot,detalle:{...arq},obs:arqObs.trim(),esperado:k.esperado,ventasEf:k.ventasEf,ventasMp:k.ventasMp,retiros:k.ret,ingresos:k.ing,pedidos:k.ef.length+k.mp.length,archivados:arch.length})}catch(e){toast('No se pudo cerrar la caja');return}
@@ -754,7 +754,7 @@ function renderAccesos(){
   const k=[['cocina','Clave de Cocina'],['reparto','Clave de Reparto'],['cajero','Clave de Cajero'],['admin','Clave de Administración']];
   return `<div class="wrap adm"><section><h2>Alerta de demora</h2><label class="f" style="max-width:260px">Avisar cuando un pedido supere (minutos)<input data-acc="lateMin" type="number" min="5" max="180" value="${esc(accDraft.lateMin||lateMin())}"></label></section>
    <section><h2>Claves del personal</h2><p class="mute" style="margin:0 0 10px">Dejá en blanco las que no quieras cambiar. Mínimo 4 caracteres.</p><div class="sets">${k.map(([r,l])=>`<label class="f">${l}<input data-newkey="${r}" type="password" autocomplete="new-password" value="${esc(accDraft.keys[r]||'')}"></label>`).join('')}</div></section>
-   <section><h2>Reporte de cierre de caja</h2><p class="mute" style="margin:0 0 10px">A quién se le envía el reporte por WhatsApp al cerrar la caja.</p><div class="sets">
+   <section><h2 id="repsec">Reporte de cierre de caja</h2><p class="mute" style="margin:0 0 10px">Número de WhatsApp al que se envía el reporte al cerrar la caja. Dejalo vacío para no enviar.</p><div class="sets">
     <label class="f">Nombre<input data-acc="rname" value="${esc(accDraft.rname??repName())}"></label>
     <label class="f">WhatsApp (con característica, sin 0 ni 15)<input data-acc="rphone" type="tel" inputmode="tel" placeholder="Ej. 3794123456" value="${esc(accDraft.rphone??(repPhone()?repPhone().replace(/^549/,''):''))}"></label></div></section>
    <section><h2>Qué puede hacer el Cajero</h2><p class="mute" style="margin:0 0 10px">Se aplica al instante en los equipos donde haya un cajero conectado.</p>
@@ -903,7 +903,7 @@ const prod2=id=>draft.products.some(p=>p.id===id);
 
 function localDB(seed){
   const K='aura-db-local';let store={};const load=()=>{try{store=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){store={}}};load();
-  if(!store['menu/catalog'])store['menu/catalog']=seed;if(!store['menu/access'])store['menu/access']={"cocina": "45655a6a35c2e69a97e995c6e66164339273ee38698eea018de77f603269ac8c", "reparto": "bf5452968b231d1cee9a840e0151fda72330dbdb7d2a9e5d36245af2b29eabfd", "admin": "1bdc66c7fa4f988fae488f91c70108a556ca41453c58b0c68e90fdc41be7459d", "cajero": "9cdaf1c8fb011b8807c9fd9747544704d5b7a143ab92f867b6936a65d73a9d57", "lateMin": 25};
+  if(!store['menu/catalog'])store['menu/catalog']=seed;if(!store['menu/access'])store['menu/access']={"cocina": "45655a6a35c2e69a97e995c6e66164339273ee38698eea018de77f603269ac8c", "reparto": "bf5452968b231d1cee9a840e0151fda72330dbdb7d2a9e5d36245af2b29eabfd", "admin": "1bdc66c7fa4f988fae488f91c70108a556ca41453c58b0c68e90fdc41be7459d", "cajero": "9cdaf1c8fb011b8807c9fd9747544704d5b7a143ab92f867b6936a65d73a9d57", "lateMin": 25, "reportName": "Marcelo Lambrecht", "reportPhone": "5493794045408"};
   const subs=new Set(),notify=()=>setTimeout(()=>subs.forEach(f=>f()),0);
   const persist=()=>{try{localStorage.setItem(K,JSON.stringify(store))}catch(e){}notify()};persist();
   addEventListener('storage',e=>{if(e.key===K){load();notify()}});
@@ -983,6 +983,7 @@ document.addEventListener('click',e=>{
     db.doc('cajas/'+c.id).update({movimientos:[...(c.movimientos||[]),{t:movDraft.t,monto:m,motivo:mot,at:Date.now(),por:ROLN[role]||''}]}).then(()=>{toast((movDraft.t==='retiro'?'Retiro':'Ingreso')+' de '+money(m)+' registrado');movDraft.monto='';movDraft.det=''},()=>{cajaMsg='No se pudo registrar.';render()})}
   else if(a==='cjask'){closeAsk=true;render()}else if(a==='cjno'){closeAsk=false;render()}
   else if(a==='cjclose')closeCaja();
+  else if(a==='gorep'){admTab='accesos';render();setTimeout(()=>document.getElementById('repsec')?.scrollIntoView({block:'start'}),50)}
   else if(a==='cjprint'){const c=cajas.find(x=>x.id===v);if(c)printCierre(c)}
   else if(a==='cjcopy'){const c=cajas.find(x=>x.id===v);if(c)navigator.clipboard?.writeText(cierreTxt(c)).then(()=>toast('Resumen copiado'),()=>toast('No se pudo copiar'))}
   else if(a==='goclientes'){admTab='clientes';location.hash='admin';render()}
