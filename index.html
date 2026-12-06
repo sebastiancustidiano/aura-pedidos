@@ -285,6 +285,7 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* PERMISOS */
+.menu[hidden]{display:none}
 .perm{display:flex;flex-direction:column;gap:6px}
 .pr{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font-size:17px;cursor:pointer}
 .pr input{appearance:none;-webkit-appearance:none;flex:none;width:56px;min-height:32px;height:32px;border-radius:99px;background:var(--line);position:relative;border:0;padding:0;cursor:pointer;transition:background .2s}
@@ -887,7 +888,7 @@ async function staffLogin(){
 }
 function logout(){role=null;try{localStorage.removeItem('aura-rol')}catch(e){}staff=null;renderStaff();history.replaceState(null,'',location.pathname+location.search);render()}
 function render(){
-  const v=view();document.body.dataset.v=v;renderNav();
+  const v=view();document.body.dataset.v=v;renderNav();const mb=$('.menu');if(mb)mb.hidden=!role&&location.hash!=='#personal';
   const app=$('#app');
   if(!cat){app.innerHTML=`<div class="empty">${esc(loadMsg)}</div>`;renderBar();return}
   const y=scrollY;
@@ -902,7 +903,7 @@ document.addEventListener('click',e=>{
   if(a==='add'){const p=prod(v);if(!p)return;if(p.options?.length){sheet={pid:v,opts:defaults(p),qty:1};renderSheet()}else addProd(v,{})}
   else if(a==='combo')addCombo(v);
   else if(a==='staff'){staff={r:role&&role!=='admin'?role:'cocina',err:''};renderStaff()}
-  else if(a==='strole'){staff.r=v;staff.err='';renderStaff()}else if(a==='stgo')staffLogin();else if(a==='stclose'){staff=null;renderStaff()}
+  else if(a==='strole'){staff.r=v;staff.err='';renderStaff()}else if(a==='stgo')staffLogin();else if(a==='stclose'){staff=null;renderStaff();if(location.hash==='#personal'&&!role){history.replaceState(null,'',location.pathname+location.search);render()}}
   else if(a==='logout')logout();
   else if(a==='gocurso'){admTab='curso';location.hash=role==='cajero'?'cajero':'admin';render()}
   else if(a==='geo'){geoMsg='Buscando tu ubicación…';renderCart();if(!navigator.geolocation){geoMsg='Tu navegador no permite compartir la ubicación. Pegá el link de Google Maps.';renderCart();return}
@@ -936,6 +937,7 @@ document.addEventListener('click',e=>{
   else if(a==='afuera'){const o=orders.find(x=>x.id===v);if(o)db?.doc('orders/'+v).update({afueraAt:Date.now(),avisos:[...(o.avisos||[]),'Repartidor afuera '+hora(Date.now())].slice(-10)}).catch(()=>{})}
   else if(a==='rack'){db?.doc('orders/'+v).update({riderAck:true}).catch(()=>{})}
   else if(a==='scr'){scr=v;q='';render();scrollTo(0,0)}
+  else if(a==='home'&&b.classList.contains('logo')&&!role&&(taps=[...taps.filter(t=>Date.now()-t<2500),Date.now()]).length>=5){taps=[];staff={r:'cocina',err:''};renderStaff()}
   else if(a==='home'){scr='home';q='';if(view()!=='cliente')location.hash='cliente';render();scrollTo(0,0)}
   else if(a==='cat'){filter=v;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===v));renderGrid()}
   else if(a==='sclose'){sheet=null;renderSheet()}
@@ -994,7 +996,9 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.sec)cartaOpen[d.dataset.sec]=d.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='stkey'){e.preventDefault();staffLogin();return}if(e.key==='Escape'){if(staff){staff=null;renderStaff()}else if(sheet){sheet=null;renderSheet()}else closeDrawer()}});
-addEventListener('hashchange',render);
+addEventListener('hashchange',()=>{render();if(location.hash==='#personal'&&!staff){staff={r:role&&role!=='admin'?role:'cocina',err:''};renderStaff()}});
+if(location.hash==='#personal'){staff={r:'cocina',err:''};setTimeout(renderStaff,300)}
+let taps=[];
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 setInterval(()=>{const v=view();if(cat&&(v==='cocina'||v==='reparto'||((v==='admin'||v==='cajero')&&(admTab==='curso'||!SECT[admTab]))))render()},30000);
 render();
