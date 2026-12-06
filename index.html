@@ -575,7 +575,9 @@ async function send(){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const code='AURA'+Math.random().toString(36).slice(2,6).toUpperCase().replace(/[^A-Z0-9]/g,'X');
   const s=cat.settings||{};
-  const o={num:String(Math.floor(Date.now()/1000)%10000).padStart(4,'0'),createdAt:Date.now(),status:'nuevo',name:form.name.trim(),phone:form.phone.trim(),
+  const dn=new Date(),pref=String(dn.getFullYear()).slice(2)+String(dn.getMonth()+1).padStart(2,'0')+String(dn.getDate()).padStart(2,'0');let seq=0;
+  try{const d0=new Date();d0.setHours(0,0,0,0);const q=await db.collection('orders').where('createdAt','>=',d0.getTime()).get();q.docs.forEach(x=>{const m=String(x.data().num||'').match(/^(\d{6})-(\d+)$/);if(m&&m[1]===pref)seq=Math.max(seq,+m[2])})}catch(e){orders.forEach(x=>{const m=String(x.num||'').match(/^(\d{6})-(\d+)$/);if(m&&m[1]===pref)seq=Math.max(seq,+m[2])})}
+  const o={num:pref+'-'+String(seq+1).padStart(2,'0'),createdAt:Date.now(),status:'nuevo',name:form.name.trim(),phone:form.phone.trim(),
     address:mode==='delivery'?form.address.trim():'',geo:mode==='delivery'&&form.geo?form.geo:null,maps:mode==='delivery'&&validMaps(form.maps)?form.maps.trim():'',notes:form.notes.trim(),mode,pay,pagaCon:pay==='Efectivo'&&num(form.cambio)>t.total?num(form.cambio):0,
     items:t.lines.map(l=>({name:lineName(l),qty:l.qty,detail:lineDetail(l),unit:l.unit})),subtotal:t.subtotal,combos:t.applied,comboSaving:t.comboSaving,
     coupon:coupon?.code||'',couponLabel:coupon?cpLabel(coupon):'',couponSaving:t.couponSaving,shipping:t.shipping,total:t.total,newCoupon:code};
