@@ -460,7 +460,7 @@ const fmtDate=k=>{const [y,m,d]=String(k).split('-');return d+'/'+m+'/'+y};
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d=d.slice(1);if(d.startsWith('54'))return d.startsWith('549')?d:'549'+d.slice(2);return d.length===10?'549'+d:d};
 const waLink=(p,m)=>'https://wa.me/'+waNum(p)+'?text='+encodeURIComponent(m);
 let db=null,canAdmin=true,cat=null,orders=[],draft=null,dirty=false,saving=false,saveMsg='';
-let cart=[],filter='Todos',q='',sheet=null,mode='delivery',pay='Efectivo',coupon=null,cErr='',err='',busy=false,lastOrder=null,loadMsg='Cargando la carta…';
+let cart=[],filter='Todos',q='',sheet=null,mode='',pay='Efectivo',coupon=null,cErr='',err='',busy=false,lastOrder=null,loadMsg='Cargando la carta…';
 const form={name:'',phone:'',address:'',notes:'',maps:'',geo:null,cambio:'',addrAuto:false};
 async function revGeo(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es&zoom=18&addressdetails=1`,{headers:{Accept:'application/json'}});if(!r.ok)return '';const j=await r.json(),a=j.address||{};const calle=a.road||a.pedestrian||a.residential||a.footway||'',nro=a.house_number||'',barrio=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return [calle&&(calle+(nro?' '+nro:'')),barrio].filter(Boolean).join(', ').slice(0,120)}catch(e){return ''}}let geoMsg='';
 let myCoupons=[];try{myCoupons=JSON.parse(localStorage.getItem('aura-cupones')||'[]')}catch(e){}
@@ -583,7 +583,7 @@ function renderCart(){
    ${t.applied.length?`<div class="box hot"><b>Combo aplicado:</b> ${esc(t.applied.join(', '))}. Ahorrás <b class="money">${money(t.comboSaving)}</b>.</div>`:''}
    ${t.suggest?`<div class="box hot">Sumá ${t.suggest.need}× <b>${esc(prod(t.suggest.pid).name)}</b> y se arma <b>${esc(t.suggest.c.name)}</b>: ahorrás <b class="money">${money(t.suggest.save)}</b>.<br><button class="btn" style="margin-top:8px" data-a="sug" data-v="${esc(t.suggest.pid)}" data-d="${t.suggest.need}">Agregar y armar el combo</button></div>`:''}
    ${mode==='delivery'&&t.lines.length?`<div class="box">${t.free?`<b>Tenés delivery gratis${t.freeByCombo&&t.after<num(s.freeMin)?' por el combo':''}.</b>`:`Agregá <b class="money">${money(num(s.freeMin)-t.after)}</b> más y el delivery es gratis.`}<div class="meter"><i style="width:${t.free?100:pct}%"></i></div></div>`:''}
-   <div class="seg" role="group" aria-label="Entrega"><button data-a="mode" data-v="delivery" aria-pressed="${mode==='delivery'}">Delivery</button><button data-a="mode" data-v="retiro" aria-pressed="${mode==='retiro'}">Retiro en el local</button></div>
+   ${!mode&&t.lines.length?`<div class="box"><b>¿Cómo lo recibís?</b><br><span class="mute" style="font-size:15px">Delivery: envío ${money(s.fee)}, gratis desde ${money(s.freeMin)}. Retiro en el local: sin costo.</span></div>`:''}<div class="seg" role="group" aria-label="Entrega"><button data-a="mode" data-v="delivery" aria-pressed="${mode==='delivery'}">Delivery</button><button data-a="mode" data-v="retiro" aria-pressed="${mode==='retiro'}">Retiro en el local</button></div>
    <label class="f">Nombre<input data-form="name" autocomplete="name" value="${esc(form.name)}"></label>
    <label class="f">Teléfono<input data-form="phone" type="tel" autocomplete="tel" placeholder="Con característica, sin 0 ni 15: 3794123456" value="${esc(form.phone)}"></label>
    ${mode==='delivery'?`<label class="f">Dirección y referencia${form.addrAuto?' <span class="auto-l">sugerida por tu ubicación · confirmala</span>':''}<input data-form="address" class="${form.addrAuto?'auto':''}" autocomplete="street-address" value="${esc(form.address)}"></label>${form.addrAuto?'<button class="btn" style="width:100%" data-a="addrok">Sí, la dirección es correcta</button>':''}`:''}
@@ -627,6 +627,7 @@ async function applyCoupon(code){
 }
 async function send(){
   const t=totals();err='';if(!t.lines.length)return;
+  if(!mode){err='Elegí si es Delivery o Retiro en el local.';renderCart();return}
   if(mode==='delivery'&&form.addrAuto){err='Confirmá la dirección sugerida o corregila.';renderCart();return}
   if(!form.name.trim()||!form.phone.trim()||(mode==='delivery'&&!form.address.trim())){err='Completá nombre, teléfono'+(mode==='delivery'?' y dirección':'')+'.';renderCart();return}
   if(!db){err='La app no está conectada a la base de pedidos.';renderCart();return}
@@ -647,7 +648,7 @@ async function send(){
     myCoupons=myCoupons.filter(c=>c.code!==coupon?.code);
     if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num});myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
     myCoupons=myCoupons.slice(0,10);keepCoupons();
-    lastOrder=o;cart=[];coupon=null;form.notes='';form.geo=null;form.maps='';form.cambio='';geoMsg='';
+    lastOrder=o;cart=[];coupon=null;mode='';form.notes='';form.geo=null;form.maps='';form.cambio='';geoMsg='';
   }catch(e){err=e?.code==='invalid_argument'?'No tenés permiso para enviar pedidos en esta app.':'No se pudo enviar el pedido. Probá de nuevo.'}
   busy=false;renderCart();
 }
