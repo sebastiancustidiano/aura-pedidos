@@ -685,7 +685,7 @@ const ICO_TRAY='<svg class="ico" viewBox="0 0 40 30" aria-hidden="true"><path d=
 const trkIco=(o,t)=>t.done?'🏠':o.mode==='delivery'&&t.k>=4?ICO_MOTO:ICO_TRAY;
 let trkEnd=null;
 function trackOrder(id){try{localStorage.setItem('aura-ultimo',JSON.stringify({id,at:Date.now()}))}catch(e){}if(myUnsub)myUnsub();if(!db)return;let prev=null;
-  myUnsub=db.doc('orders/'+id).onSnapshot(s=>{if(!s.exists)return;const o={id,...s.data()},conf=o.confirmado||['prep','listo','encamino','entregado'].includes(o.status);
+  myUnsub=db.doc('orders/'+id).onSnapshot(s=>{if(!s.exists){if(prev||s.metadata&&!s.metadata.fromCache){if(lastOrder?.id===id){lastOrder=null;if(!cart.length&&$('#drawer').classList.contains('open'))closeDrawer();renderBar()}try{const u=JSON.parse(localStorage.getItem('aura-ultimo')||'null');if(u?.id===id)localStorage.removeItem('aura-ultimo')}catch(e){}}return}const o={id,...s.data()},conf=o.confirmado||['prep','listo','encamino','entregado'].includes(o.status);
     if(prev){const pc=prev.confirmado||['prep','listo','encamino','entregado'].includes(prev.status);
       if(conf&&!pc){toast('¡Tu pedido fue confirmado!');ding();if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}}
       else if(o.status!==prev.status){const m={listo:o.mode==='delivery'?'Tu pedido está listo y sale enseguida':'¡Tu pedido está listo para retirar!',encamino:'¡Tu pedido va en camino!',entregado:'¡Pedido entregado! Que lo disfrutes',cancelado:'Tu pedido fue cancelado'}[o.status];if(m){toast(m);ding()}}
