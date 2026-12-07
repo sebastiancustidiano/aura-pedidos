@@ -576,7 +576,8 @@ const form={name:'',phone:'',address:'',notes:'',maps:'',geo:null,cambio:'',addr
 async function revGeo(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es&zoom=18&addressdetails=1`,{headers:{Accept:'application/json'}});if(!r.ok)return '';const j=await r.json(),a=j.address||{};const calle=a.road||a.pedestrian||a.residential||a.footway||'',nro=a.house_number||'',barrio=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return [calle&&(calle+(nro?' '+nro:'')),barrio].filter(Boolean).join(', ').slice(0,120)}catch(e){return ''}}let geoMsg='';
 let myCoupons=[];try{myCoupons=JSON.parse(localStorage.getItem('aura-cupones')||'[]')}catch(e){}
 const keepCoupons=()=>{try{localStorage.setItem('aura-cupones',JSON.stringify(myCoupons))}catch(e){}};
-const view=()=>{const v=({'#admin':'admin','#cocina':'cocina','#reparto':'reparto','#cajero':'cajero'})[location.hash]||'cliente';return v==='cliente'||allowed(role).includes(v)?v:'cliente'};
+const locked=()=>!!role&&role!=='admin';
+const view=()=>{const v=({'#admin':'admin','#cocina':'cocina','#reparto':'reparto','#cajero':'cajero'})[location.hash]||'cliente';if(locked())return allowed(role).includes(v)?v:role;return v==='cliente'||allowed(role).includes(v)?v:'cliente'};
 const prod=id=>cat?.products?.find(p=>p.id===id);
 const combo=id=>cat?.combos?.find(c=>c.id===id);
 const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1400)};
@@ -1233,11 +1234,11 @@ function renderStaff(){
   const m=$('#modal');if(!staff){m.innerHTML='';return}
   const R=[['cocina','Cocina'],['reparto','Reparto'],['cajero','Cajero'],['admin','Administración']],home=role?allowed(role).find(x=>x!=='cliente'):'';
   m.innerHTML=`<div class="shade" data-a="stclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Acceso del personal"><h3>Acceso del personal</h3>
-   ${role?`<p class="mute" style="margin:4px 0 10px">Sesión abierta: <b>${ROLN[role]}</b></p><div class="acts" style="margin-bottom:10px">${allowed(role).map(x=>`<a class="btn ${view()===x?'':'ghost'}" href="#${x}" data-a="stclose">${({cliente:'Ver como cliente',cocina:'Cocina',reparto:'Reparto',cajero:'Cajero',admin:'Administración'})[x]}</a>`).join('')}</div><div class="acts" style="margin-bottom:14px"><button class="btn ghost" data-a="logout">Cerrar sesión</button></div><p class="mute" style="margin:0 0 8px">O entrá con otro perfil:</p>`:'<p class="mute" style="margin:4px 0 12px">Elegí tu perfil e ingresá la clave.</p>'}
+   ${locked()?`<p class="mute" style="margin:4px 0 10px">Sesión abierta: <b>${ROLN[role]}</b></p>${allowed(role).length>1?`<div class="acts" style="margin-bottom:10px">${allowed(role).map(x=>`<a class="btn ${view()===x?'':'ghost'}" href="#${x}" data-a="stclose">${({cliente:'Tomar pedido',cajero:'Caja'})[x]||ROLN[x]}</a>`).join('')}</div>`:''}<p class="mute" style="margin:0 0 12px;font-size:15px">Para salir de este módulo cerrá la sesión.</p><button class="btn" style="width:100%" data-a="logout">Cerrar sesión</button></div>`:''}${locked()?'':`${role?`<p class="mute" style="margin:4px 0 10px">Sesión abierta: <b>${ROLN[role]}</b></p><div class="acts" style="margin-bottom:10px">${allowed(role).map(x=>`<a class="btn ${view()===x?'':'ghost'}" href="#${x}" data-a="stclose">${({cliente:'Ver como cliente',cocina:'Cocina',reparto:'Reparto',cajero:'Cajero',admin:'Administración'})[x]}</a>`).join('')}</div><div class="acts" style="margin-bottom:14px"><button class="btn ghost" data-a="logout">Cerrar sesión</button></div><p class="mute" style="margin:0 0 8px">O entrá con otro perfil:</p>`:'<p class="mute" style="margin:4px 0 12px">Elegí tu perfil e ingresá la clave.</p>'}
    <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${R.map(([k,l])=>`<button data-a="strole" data-v="${k}" aria-pressed="${staff.r===k}">${l}</button>`).join('')}</div>
    <label class="f" style="margin-top:12px">Clave<input id="stkey" type="password" autocomplete="current-password"></label>
    ${staff.err?`<p class="err" style="margin-top:8px">${esc(staff.err)}</p>`:''}
-   <button class="btn" style="width:100%;margin-top:12px" data-a="stgo">Entrar</button></div>`;
+   <button class="btn" style="width:100%;margin-top:12px" data-a="stgo">Entrar</button></div>`}`;
   setTimeout(()=>$('#stkey')?.focus(),30);
 }
 async function staffLogin(){
@@ -1251,7 +1252,7 @@ async function staffLogin(){
   if(await hashKey(k)===(access[staff.r]||DEFK[staff.r])){role=staff.r;admTab='';if(role==='admin'||role==='cajero')loadHist();fails=0;try{localStorage.setItem('aura-rol',role)}catch(e){}staff=null;renderStaff();location.hash=role;render();return}
   fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}staff.err='Clave incorrecta.';renderStaff();
 }
-function logout(){role=null;try{localStorage.removeItem('aura-rol');localStorage.removeItem('aura-h')}catch(e){}if(db?.refresh)db.refresh();staff=null;renderStaff();history.replaceState(null,'',location.pathname+location.search);render()}
+function logout(){role=null;scr='home';q='';try{localStorage.removeItem('aura-rol');localStorage.removeItem('aura-h')}catch(e){}if(db?.refresh)db.refresh();staff=null;renderStaff();history.replaceState(null,'',location.pathname+location.search);render()}
 function render(){
   const v=view();document.body.dataset.v=v;renderNav();const mb=$('.menu');if(mb)mb.hidden=!role&&location.hash!=='#personal';
   const app=$('#app');
@@ -1332,7 +1333,7 @@ document.addEventListener('click',e=>{
   else if(a==='rack'){db?.doc('orders/'+v).update({riderAck:true}).catch(()=>{})}
   else if(a==='scr'){scr=v;q='';render();scrollTo(0,0)}
   else if(a==='home'&&b.classList.contains('logo')&&!role&&(taps=[...taps.filter(t=>Date.now()-t<2500),Date.now()]).length>=5){taps=[];staff={r:'cocina',err:''};renderStaff()}
-  else if(a==='home'){scr='home';q='';if(view()!=='cliente')location.hash='cliente';render();scrollTo(0,0)}
+  else if(a==='home'){if(locked()&&!allowed(role).includes('cliente')){render();scrollTo(0,0);return}scr='home';q='';if(view()!=='cliente')location.hash='cliente';render();scrollTo(0,0)}
   else if(a==='cat'){filter=v;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===v));renderGrid()}
   else if(a==='sclose'){sheet=null;renderSheet()}
   else if(a==='sq'){sheet.qty=Math.min(30,Math.max(1,sheet.qty+Number(d)));renderSheet()}
