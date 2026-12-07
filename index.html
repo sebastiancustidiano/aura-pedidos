@@ -335,6 +335,9 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.sheet .sx{position:sticky;top:0;float:right;margin:-6px -4px 0 0;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold);background:#050403cc;color:var(--gold);font-size:30px;line-height:1;z-index:2;box-shadow:0 4px 14px #000a}
+.sheet .sx+.simg{margin-top:-42px}
+
 .cliinv{display:flex;flex-direction:column;gap:6px;background:linear-gradient(135deg,#2a1d0b,#5a3a10);border:1px solid var(--gold);border-radius:12px;padding:10px 12px}.cliinv b{color:var(--g2,#f3c867)}.cliinv span{font-size:15px}
 
 .cli{margin:-2px 0 10px;border-radius:14px;padding:10px 12px;background:var(--card);border:1.5px solid var(--line);font-size:16px}
@@ -721,10 +724,12 @@ function renderSheet(){
   const p=prod(sheet.pid);if(!p){sheet=null;w.innerHTML='';return}
   const unit=lineUnit({pid:p.id,opts:sheet.opts});
   w.innerHTML=`<div class="shade" data-a="sclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(p.name)}">
+   <button class="sx" data-a="sclose" aria-label="Cerrar sin agregar">×</button>
    ${imgOf(p.id)?`<img class="simg" src="${imgOf(p.id)}" alt="">`:''}<h3>${esc(p.name)}</h3><p class="mute" style="margin:0">${esc(p.desc||'')}</p>
    ${(p.options||[]).map((g,gi)=>`<div class="grp"><b>${esc(g.name)}</b>${(g.choices||[]).map((c,ci)=>`<label class="opt"><input type="radio" name="g${gi}" data-g="${gi}" value="${ci}" ${sheet.opts[g.name]===c.n?'checked':''}><span>${esc(c.n)}</span>${num(c.p)?`<span class="money mute">+ ${money(c.p)}</span>`:''}</label>`).join('')}</div>`).join('')}
    <div class="grp" style="display:flex;gap:10px;align-items:center"><div class="qty"><button data-a="sq" data-d="-1" aria-label="Menos">−</button><b>${sheet.qty}</b><button data-a="sq" data-d="1" aria-label="Más">+</button></div>
-   <button class="btn" style="flex:1" data-a="sadd">Agregar · <span class="money">${money(unit*sheet.qty)}</span></button></div></div>`;
+   <button class="btn" style="flex:1" data-a="sadd">Agregar · <span class="money">${money(unit*sheet.qty)}</span></button></div>
+   <button class="btn ghost" style="width:100%;margin-top:4px" data-a="sclose">No, gracias · volver a la carta</button></div>`;
 }
 let prevGoal={envio:false,tier:0};
 function ding(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ac=ding.ac||(ding.ac=new A());[[988,0],[1319,.09],[1760,.18]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.18,ac.currentTime+d+.01);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.22);o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.25)})}catch(e){}}
@@ -1309,7 +1314,7 @@ const closeDrawer=()=>{$('#drawer').classList.remove('open');$('#shade').hidden=
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,d=b.dataset.d;
-  if(a==='add'){const p=prod(v);if(!p)return;if(p.options?.length){sheet={pid:v,opts:defaults(p),qty:1};renderSheet()}else addProd(v,{})}
+  if(a==='add'){const p=prod(v);if(!p)return;if(p.options?.length){sheet={pid:v,opts:defaults(p),qty:1};try{history.pushState({sheet:1},'')}catch(e){}renderSheet()}else addProd(v,{})}
   else if(a==='combo')addCombo(v);
   else if(a==='staff'){staff={r:role&&role!=='admin'?role:'cocina',err:''};renderStaff()}
   else if(a==='strole'){staff.r=v;staff.err='';renderStaff()}else if(a==='stgo')staffLogin();else if(a==='stclose'){staff=null;renderStaff();if(location.hash==='#personal'&&!role){history.replaceState(null,'',location.pathname+location.search);render()}}
@@ -1378,9 +1383,9 @@ document.addEventListener('click',e=>{
   else if(a==='home'&&b.classList.contains('logo')&&!role&&(taps=[...taps.filter(t=>Date.now()-t<2500),Date.now()]).length>=5){taps=[];staff={r:'cocina',err:''};renderStaff()}
   else if(a==='home'){if(locked()&&!allowed(role).includes('cliente')){render();scrollTo(0,0);return}scr='home';q='';if(view()!=='cliente')location.hash='cliente';render();scrollTo(0,0)}
   else if(a==='cat'){filter=v;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===v));renderGrid()}
-  else if(a==='sclose'){sheet=null;renderSheet()}
+  else if(a==='sclose'){sheet=null;renderSheet();if(history.state?.sheet)try{history.back()}catch(e){}}
   else if(a==='sq'){sheet.qty=Math.min(30,Math.max(1,sheet.qty+Number(d)));renderSheet()}
-  else if(a==='sadd'){addProd(sheet.pid,{...sheet.opts},sheet.qty);sheet=null;renderSheet()}
+  else if(a==='sadd'){addProd(sheet.pid,{...sheet.opts},sheet.qty);sheet=null;renderSheet();if(history.state?.sheet)try{history.back()}catch(e){}}
   else if(a==='open'){openDrawer();syncMyCoupons()}else if(a==='close')closeDrawer();
   else if(a==='qty'){const l=cart.find(x=>x.key===v);if(l){l.qty=Math.min(30,l.qty+Number(d));cart=cart.filter(x=>x.qty>0)}renderCart()}
   else if(a==='sug'){const p=prod(v);if(p)addProd(v,defaults(p),Number(d)||1)}
@@ -1439,6 +1444,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.sec)cartaOpen[d.dataset.sec]=d.open;if(d.dataset?.kit){kitOpen[d.dataset.kit]=d.open;try{localStorage.setItem('aura-kit',JSON.stringify(kitOpen))}catch(x){}}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='stkey'){e.preventDefault();staffLogin();return}if(e.key==='Escape'){if(staff){staff=null;renderStaff()}else if(sheet){sheet=null;renderSheet()}else closeDrawer()}});
+addEventListener('popstate',()=>{if(sheet){sheet=null;renderSheet()}});
 addEventListener('hashchange',()=>{render();if(location.hash==='#personal'&&!staff){staff={r:role&&role!=='admin'?role:'cocina',err:''};renderStaff()}});
 if(location.hash==='#personal'){staff={r:'cocina',err:''};setTimeout(renderStaff,300)}
 let taps=[];
