@@ -335,6 +335,11 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.cgate{margin-top:8px;border-radius:12px;padding:8px 10px;font-size:15px;font-weight:700;background:var(--line);color:var(--ink)}
+.cgate.ok{background:#1f9d55;color:#fff}.cgate.no{background:var(--red);color:#fff}
+.cgate.mp{background:#009ee3;color:#fff;display:flex;flex-direction:column;gap:6px}.cgate.mp span{font-weight:500}.cgate.mp .btn{background:#fff;color:#007ab0}.cgate.mp .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+.pinfo.no{background:var(--red);color:#fff;border:0}.pinfo.no .lnk{color:#fff}
+
 .bar button.trkb{flex-direction:column;align-items:stretch;gap:8px;padding:12px 16px 10px;min-height:auto}
 .tbtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}.tbtop>span:first-child{white-space:nowrap;flex:none}.tbtop b{font-size:18px}
 .tbl{background:#fff;color:var(--red);border-radius:10px;padding:4px 9px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -743,7 +748,7 @@ function renderCart(){
         <div class="mpamt">Monto a transferir: <b class="money">${money(total)}</b></div>
         ${form.comprob?`<div class="cpok"><img src="${form.comprob}" alt="Comprobante"><span>Comprobante adjunto ✓</span><button class="btn ghost sm" data-a="comprobdel">Quitar</button></div>`:`<label class="btn ghost upl">Adjuntar captura del comprobante (opcional)<input type="file" accept="image/*" data-comprob hidden></label>`}
         <button class="btn tbtn" data-a="transferpost">Ya hice la transferencia · avisar</button><button class="btn ghost" style="color:#fff;border-color:#fff" data-a="paylater">Pago al recibir</button></div>`:''}</div>`;
-    const payInfo=!o.payChosen?'':o.pay==='Mercado Pago'?(o.paid?'<div class="pinfo ok">✓ Pago con Mercado Pago confirmado</div>':o.transferAviso?'<div class="pinfo">Mercado Pago: estamos confirmando tu transferencia…</div>':'<div class="pinfo">Pagás con Mercado Pago al recibir. <button class="lnk" data-a="paychange">Cambiar</button></div>'):`<div class="pinfo">Pagás en efectivo${num(o.pagaCon)>total?` con ${money(o.pagaCon)} · te llevamos ${money(num(o.pagaCon)-total)} de cambio`:' (justo)'}. <button class="lnk" data-a="paychange">Cambiar</button></div>`;
+    const payInfo=!o.payChosen?'':o.pay==='Mercado Pago'?(o.paid?'<div class="pinfo ok">✓ Pago con Mercado Pago confirmado</div>':o.cobro?.estado==='rechazado'?'<div class="pinfo no">No nos llegó tu transferencia. Revisala o <button class="lnk" data-a="paychange">elegí otra forma de pago</button>.</div>':o.transferAviso?'<div class="pinfo">Mercado Pago: estamos confirmando tu transferencia…</div>':'<div class="pinfo">Pagás con Mercado Pago al recibir. <button class="lnk" data-a="paychange">Cambiar</button></div>'):`<div class="pinfo">Pagás en efectivo${num(o.pagaCon)>total?` con ${money(o.pagaCon)} · te llevamos ${money(num(o.pagaCon)-total)} de cambio`:' (justo)'}. <button class="lnk" data-a="paychange">Cambiar</button></div>`;
     d.innerHTML=`<div class="dh"><h2>${head}</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div><div class="db">
      <div class="trk ${canc?'cx':conf?'ok':''}"><div class="trn"><span>Pedido <b>#${esc(o.num)}</b></span><span class="money">${money(total)}</span></div>${canc?'':(()=>{const ti=trkInfo(o);return `<div class="tbar big ${ti.done?'done':''}"><span class="tfill" style="width:${ti.pct}%"></span><span class="tmoto" style="left:${ti.pct}%">${trkIco(o,ti)}</span></div><div class="tpct">${esc(ti.lbl)} · ${ti.pct}%</div>`})()}
       ${canc?'<p style="margin:6px 0 0">Si tenés dudas, escribinos por WhatsApp.</p>':`<ol class="steps">${STEPS.map(([l,on],i)=>`<li class="${on?'on':''} ${on&&!(STEPS[i+1]||[])[1]?'cur':''}"><span></span>${l}</li>`).join('')}</ol>`}</div>
@@ -797,6 +802,20 @@ async function syncMyCoupons(){if(!db||cpSyncing||!myCoupons.length&&!coupon)ret
     let ch=myCoupons.length!==before;if(coupon&&bad.has(coupon.code)){toast('El cupón '+coupon.code+' ya no está disponible');coupon=null;ch=true}
     keepCoupons();if(ch){if($('#drawer')?.classList.contains('open'))renderCart();renderBar();if(view()==='cliente'&&!$('#drawer')?.classList.contains('open'))render()}}
   finally{cpSyncing=false}}
+const mpWait=o=>o.status==='nuevo'&&o.pay==='Mercado Pago'&&!!o.transferAviso&&!o.paid;
+function confGate(o,id){
+  if(o.status!=='nuevo')return '';
+  if(o.confirmado)return '<div class="cgate ok">✓ Pedido confirmado al cliente</div>';
+  if(!can('cobrar'))return '';
+  if(o.payChosen===false)return '<div class="cgate">⏳ Esperando que el cliente elija cómo paga</div>';
+  const mp=o.pay==='Mercado Pago';
+  if(mp&&!o.paid){const est=o.cobro?.estado;
+    if(est==='verificar')return `<div class="cgate mp"><b>1 · Confirmá la transferencia</b><span>El cliente avisó que transfirió ${money(o.total)}. Revisá Mercado Pago antes de confirmar el pedido.</span>
+      <div class="acts">${o.comprob?`<button class="btn ghost sm" data-a="vercomp" data-v="${id}">Ver comprobante</button>`:''}<button class="btn" data-a="verok" data-v="${id}">Transferencia recibida ✓</button><button class="btn ghost sm" data-a="verno" data-v="${id}">No llegó</button></div></div>`;
+    if(est==='rechazado')return '<div class="cgate no">✗ Transferencia no recibida. Esperando que el cliente la revise o cambie la forma de pago.</div>';
+    if(o.transferAviso)return '';
+    return '<div class="cgate">⏳ Paga con Mercado Pago al recibir · podés confirmar</div>'+`<div class="acts" style="margin-top:8px"><button class="btn wide" data-a="confped" data-v="${id}">Confirmar pedido · avisar al cliente</button></div>`}
+  return `${mp?'<div class="cgate ok">✓ Transferencia recibida</div>':''}<div class="acts" style="margin-top:8px"><button class="btn wide" data-a="confped" data-v="${id}">${mp?'2 · ':''}Confirmar pedido · avisar al cliente</button></div>`}
 async function applyCoupon(code){
   code=String(code||'').trim().toUpperCase();cErr='';
   if(!/^[A-Z0-9]{4,20}$/.test(code)){cErr='Ese código no es válido.';renderCart();return}
@@ -892,7 +911,7 @@ function acts(o){
   const s=cat.settings||{},id=esc(o.id),k=o.status;
   if(cancelAsk===o.id)return `<button class="btn" style="background:var(--red);color:#fff" data-a="st" data-v="${id}" data-d="cancelado">Sí, cancelar</button><button class="btn ghost" data-a="nocancel">No</button>`;
   const cancel=role==='cajero'&&!can('cancelar')?'':`<button class="btn ghost" data-a="ask" data-v="${id}">Cancelar</button>`,admCancel=can('cancelar')?cancel:'';
-  if(k==='nuevo')return `<button class="btn" data-a="st" data-v="${id}" data-d="prep">Empezar</button>`+cancel;
+  if(k==='nuevo')return (mpWait(o)?`<span class="cgate" style="margin:0">⏳ Esperando que Administración confirme la transferencia</span>`:`<button class="btn" data-a="st" data-v="${id}" data-d="prep">Empezar</button>`)+cancel;
   if(k==='prep')return `<button class="btn" data-a="st" data-v="${id}" data-d="listo">Marcar listo</button>`+cancel;
   if(k==='listo'&&o.mode==='delivery')return `<span class="stp">Esperando repartidor</span><a class="btn ghost" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="disp" data-v="${id}">Despachar sin app</a>`+admCancel;
   if(k==='listo')return `<a class="btn ${o.avisado?'ghost':''}" href="${esc(waLink(o.phone,msgListo(o)))}" target="_blank" rel="noopener" data-a="avisar" data-v="${id}">${o.avisado?'Avisado ✓ · repetir':'Avisar que está listo'}</a><button class="btn ${o.avisado?'':'ghost'}" data-a="st" data-v="${id}" data-d="entregado">Retirado</button>`+admCancel;
@@ -956,8 +975,7 @@ function renderCurso(){
       <div class="acts">${can('avisar')?'':'<!--'}<a class="btn ghost wide" href="${esc(waLink(o.phone,msgCambio(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${esc(o.id)}" data-d="Consulta de cambio">Preguntar con qué billete paga</a>${can('avisar')?'':'-->'}<label class="f" style="font-size:15px">Paga con $<input data-pagacon="${esc(o.id)}" type="number" inputmode="numeric" min="0" step="1000" value="${num(o.pagaCon)||''}" placeholder="Ej. 20000"></label></div>`:''}
      ${!isPaid(o)&&o.pay!=='Efectivo'&&can('cobrar')?`<div class="acts" style="margin-top:6px"><button class="btn ghost sm" data-a="paid" data-v="${esc(o.id)}">Ya pagó por ${esc(o.pay)} · marcar pagado</button></div>`:''}
      ${(o.avisos||[]).length?`<div class="mute" style="font-size:13px">Avisos enviados: ${esc(o.avisos.join(' · '))}</div>`:''}
-     ${o.status==='nuevo'&&!o.confirmado&&can('cobrar')?`<div class="acts" style="margin-top:8px"><button class="btn wide" data-a="confped" data-v="${id}">Confirmar pedido · avisar al cliente</button></div>`:o.confirmado&&o.status==='nuevo'?'<div class="mute" style="font-size:14px;margin-top:4px">✓ Pedido confirmado al cliente</div>':''}
-     ${o.payChosen===false?'<div class="mute" style="font-size:14px">Forma de pago: el cliente todavía no eligió</div>':''}
+     ${confGate(o,id)}
      ${can('avisar')?`<div class="acts" style="margin-top:8px"><a class="btn ${late?'':'ghost'}" href="${esc(waLink(o.phone,msgDemora(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Demora">Avisar demora</a>
       ${o.mode==='delivery'?`<a class="btn ghost" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Salió">Avisar que salió</a>`:`<a class="btn ghost" href="${esc(waLink(o.phone,msgListo(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Listo para retirar">Avisar que está listo</a>`}</div>`:''}
      <div class="acts" style="margin-top:6px">${role==="cajero"?cajActs(o):acts(o)}</div></article>`}).join(''):'<p class="mute">No hay pedidos en curso.</p>'}</section>
@@ -1259,7 +1277,7 @@ document.addEventListener('click',e=>{
   else if(a==='paylater'){const o=lastOrder;if(o?.id)db.doc('orders/'+o.id).update({pay:'Mercado Pago',payChosen:true}).catch(()=>{})}
   else if(a==='paychange'){const o=lastOrder;if(o?.id){payDraft=o.pay;db.doc('orders/'+o.id).update({payChosen:false}).catch(()=>{})}}
   else if(a==='trkdone'){lastOrder=null;if(myUnsub)myUnsub();myUnsub=null;try{localStorage.removeItem('aura-ultimo')}catch(e){}closeDrawer();renderBar()}
-  else if(a==='confped'){db?.doc('orders/'+v).update({confirmado:true,confirmAt:Date.now()}).then(()=>toast('Pedido confirmado: el cliente ya lo ve'),()=>toast('No se pudo confirmar'))}
+  else if(a==='confped'){const oc=orders.find(x=>x.id===v);if(oc&&oc.pay==='Mercado Pago'&&oc.transferAviso&&!oc.paid){toast('Primero confirmá que llegó la transferencia');return}db?.doc('orders/'+v).update({confirmado:true,confirmAt:Date.now()}).then(()=>toast('Pedido confirmado: el cliente ya lo ve'),()=>toast('No se pudo confirmar'))}
   else if(a==='transferi'){form.transferi=!form.transferi;renderCart()}
   else if(a==='comprobdel'){form.comprob='';renderCart()}
   else if(a==='transferpost'){const o=lastOrder;if(!o||!o.id||!db)return;const c=!!form.comprob;db.doc('orders/'+o.id).update({pay:'Mercado Pago',payChosen:true,cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:'Cliente'},transferAviso:Date.now(),comprob:c}).then(async()=>{if(c){try{await db.doc('comprob/'+o.id).set({data:form.comprob,at:Date.now()})}catch(e){}}form.comprob='';renderCart();toast('¡Listo! Avisamos que transferiste')},()=>toast('No se pudo avisar. Probá de nuevo.'))}
@@ -1304,7 +1322,7 @@ document.addEventListener('click',e=>{
   else if(a==='copyalias'){navigator.clipboard?.writeText(aliasTxt()).then(()=>toast('Alias copiado'),()=>toast('No se pudo copiar'))}
   else if(a==='cobroef'){db?.doc('orders/'+v).update({paid:true,cobro:{metodo:'Efectivo',estado:'ok',at:Date.now(),rider:rider||''},status:'entregado',at_entregado:Date.now(),deliveredBy:rider||'Repartidor'}).then(()=>toast('Entregado y cobrado')).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='cobromp'){delete riderPay[v];db?.doc('orders/'+v).update({cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:rider||''},status:'entregado',at_entregado:Date.now(),deliveredBy:rider||'Repartidor'}).then(()=>toast('Aviso enviado a administración')).catch(()=>toast('No se pudo actualizar'))}
-  else if(a==='verok'){const o=orders.find(x=>x.id===v);if(o)db.doc('orders/'+v).update({paid:true,confirmado:true,confirmAt:o.confirmAt||Date.now(),cobro:{...o.cobro,estado:'ok',verAt:Date.now()}}).catch(()=>toast('No se pudo actualizar'))}
+  else if(a==='verok'){const o=orders.find(x=>x.id===v);if(o)db.doc('orders/'+v).update({paid:true,cobro:{...o.cobro,estado:'ok',verAt:Date.now()}}).then(()=>toast(o.status==='nuevo'&&!o.confirmado?'Transferencia confirmada. Ahora confirmá el pedido.':'Transferencia confirmada'),()=>toast('No se pudo actualizar'))}
   else if(a==='verno'){const o=orders.find(x=>x.id===v);if(o)db.doc('orders/'+v).update({cobro:{...o.cobro,estado:'rechazado',verAt:Date.now()}}).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='paid'){db?.doc('orders/'+v).update({paid:true,paidAt:Date.now()}).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='afuera'){const o=orders.find(x=>x.id===v);if(o)db?.doc('orders/'+v).update({afueraAt:Date.now(),avisos:[...(o.avisos||[]),'Repartidor afuera '+hora(Date.now())].slice(-10)}).catch(()=>{})}
@@ -1322,7 +1340,7 @@ document.addEventListener('click',e=>{
   else if(a==='mode'){mode=v;renderCart()}else if(a==='pay'){pay=v;renderCart()}
   else if(a==='cp')applyCoupon($('#cp')?.value);else if(a==='cpq')applyCoupon(v);else if(a==='uncp'){coupon=null;renderCart()}
   else if(a==='send')send();
-  else if(a==='st'){if(!db)return;cancelAsk=null;db.doc('orders/'+v).update({status:d,['at_'+d]:Date.now(),...(d==='entregado'&&view()==='reparto'?{deliveredBy:rider||'Repartidor'}:{})}).then(()=>{if(d==='cancelado')toast('Pedido cancelado')}).catch(()=>toast('No se pudo actualizar'))}
+  else if(a==='st'){if(!db)return;cancelAsk=null;{const oc=orders.find(x=>x.id===v);if(d==='prep'&&oc&&mpWait(oc)){toast('Primero Administración tiene que confirmar la transferencia');return}}db.doc('orders/'+v).update({status:d,['at_'+d]:Date.now(),...(d==='entregado'&&view()==='reparto'?{deliveredBy:rider||'Repartidor'}:{})}).then(()=>{if(d==='cancelado')toast('Pedido cancelado')}).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='ask'){cancelAsk=v;render()}else if(a==='nocancel'){cancelAsk=null;render()}
   else if(a==='disp'){db?.doc('orders/'+v).update({status:'entregado',at_entregado:Date.now(),avisado:true}).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='avisar'){db?.doc('orders/'+v).update({avisado:true,at_avisado:Date.now()}).catch(()=>{})}
