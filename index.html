@@ -334,6 +334,8 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.goal .gdone{display:flex;align-items:center;gap:10px;background:#1f9d55!important;color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 12px;font-size:18px;font-weight:800;margin-bottom:10px;box-shadow:0 4px 12px #0004}
+.gck{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:#1f9d55;display:grid;place-items:center;font-size:18px;font-weight:900}
 .cmb{border-radius:18px;padding:14px;background:linear-gradient(135deg,#391e0d,#6b3a14);color:#fff;border:2px solid #f5b400}
 .cmbt{font-size:24px;font-weight:800;color:#ffd54a}.cmbt b{font-size:28px}
 .cmb p{margin:6px 0 10px;font-size:17px;line-height:1.4}.cmb .btn{width:100%;min-height:52px;white-space:normal;line-height:1.2}
@@ -487,7 +489,7 @@ function goalsHtml(t){
   let sg='';if(main){const L=sugsOf(s).map(sugItem).filter(Boolean),f=main.faltan;L.sort((a,b)=>(b.price>=f)-(a.price>=f)||(a.price>=f?a.price-b.price:b.price-a.price));
     sg=L.slice(0,4).map(x=>`<button class="sg" data-a="${x.t==='c'?'combo':'add'}" data-v="${esc(x.id)}">${x.img?`<img src="${x.img}" alt="" loading="lazy">`:'<span class="sgph">Aura</span>'}<span class="sgb"><b>${esc(x.name)}</b><span class="money">${money(x.price)}</span>${x.price>=f?'<em>¡Con esto llegás!</em>':''}<span class="sgadd">+ Agregar</span></span></button>`).join('');
     if(sg)sg=`<div class="sgt">¿Te tienta sumar algo?</div><div class="sugs">${sg}</div>`}
-  return `<div class="goal ${main?'':'win'}">${done.map(d=>`<div class="gdone">✓ ${esc(d)}</div>`).join('')}${main?`<div class="gt">Te faltan <b class="money">${money(main.faltan)}</b> para ${esc(main.label)}</div><div class="gbar"><i style="width:${main.pct.toFixed(1)}%"></i></div>`:''}${sg}</div>`;
+  return `<div class="goal ${main?'':'win'}">${done.map(d=>`<div class="gdone"><span class="gck">✓</span>${esc(d)}</div>`).join('')}${main?`<div class="gt">Te faltan <b class="money">${money(main.faltan)}</b> para ${esc(main.label)}</div><div class="gbar"><i style="width:${main.pct.toFixed(1)}%"></i></div>`:''}${sg}</div>`;
 }
 let admTab='',coupons=[],cajaOrders=null,cancelAsk=null,cpMsg='';const PAYS=['Efectivo','Mercado Pago'];let cartaOpen={};
 const dayKey=t=>new Date(t).toLocaleDateString('en-CA'),todayKey=()=>dayKey(Date.now());let cajaDate=todayKey();
