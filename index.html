@@ -1188,7 +1188,9 @@ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(na
 const snoozed=()=>{try{if(localStorage.getItem('aura-installed'))return true;const t=+localStorage.getItem(K)||0;return Date.now()-t<DAYS*864e5}catch(e){return false}};
 const show=()=>{if(standalone||snoozed())return;setTimeout(()=>{if(document.body.dataset.v==='cliente')box.hidden=false},4000)};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;show()});
+const force=/[?&]instalar/.test(location.search);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;try{localStorage.removeItem('aura-installed');if(force)localStorage.removeItem(K)}catch(x){}show()});
+if(force){try{localStorage.removeItem(K);localStorage.removeItem('aura-installed')}catch(x){}}
 if(ios){document.getElementById('instTxt').textContent='Tocá Compartir y después “Agregar a inicio”.';document.getElementById('instGo').hidden=true;show()}
 document.getElementById('instGo').onclick=async()=>{if(!ev)return;box.hidden=true;ev.prompt();try{const r=await ev.userChoice;if(r.outcome!=='accepted')localStorage.setItem(K,Date.now())}catch(e){}ev=null};
 document.getElementById('instX').onclick=()=>{box.hidden=true;try{localStorage.setItem(K,Date.now())}catch(e){}};
