@@ -334,6 +334,15 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.mpay{border-radius:18px;padding:14px;background:#009ee3;color:#fff;display:flex;flex-direction:column;gap:10px}
+.mph{font-size:20px;font-weight:800}.mph2{font-size:14px;opacity:.95}
+.alias2{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;color:#1c1410;border-radius:12px;padding:10px 12px}
+.alias2 span{display:block;font-size:13px;color:#666;font-weight:600}.alias2 b{font-size:20px;overflow-wrap:anywhere}
+.alias2 .btn{background:#009ee3;color:#fff;flex:none}
+.mpamt{font-size:17px}.mpamt b{font-size:22px}
+.mpay .upl{border-color:#ffffff99;color:#fff;cursor:pointer;min-height:48px}
+.cpok{display:flex;align-items:center;gap:10px;background:#ffffff26;border-radius:12px;padding:8px}.cpok img{width:48px;height:48px;object-fit:cover;border-radius:8px}.cpok span{flex:1;font-weight:700}.cpok .btn{color:#fff;border-color:#fff}
+.btn.tbtn{min-height:56px;font-size:18px;background:#fff;color:#007ab0}.btn.tbtn.on{background:#1f9d55;color:#fff}
 .cphave{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#f5b400,#ff8a00);color:#1c1410;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 6px 16px #f5b40055}
 .cphave b{display:block;font-size:19px;line-height:1.2}.cphave span{font-size:15px;font-weight:600}
 .cpic{flex:none;width:44px;height:44px;border-radius:50%;background:#d9231d;color:#fff;font:900 24px/44px Outfit,sans-serif;text-align:center;box-shadow:0 2px 6px #0004}
@@ -514,7 +523,7 @@ const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d=d.s
 const waLink=(p,m)=>'https://wa.me/'+waNum(p)+'?text='+encodeURIComponent(m);
 let db=null,canAdmin=true,cat=null,orders=[],draft=null,dirty=false,saving=false,saveMsg='';
 let cart=[],filter='Todos',q='',sheet=null,mode='',pay='Efectivo',coupon=null,cErr='',err='',busy=false,lastOrder=null,loadMsg='Cargando la carta…';
-const form={name:'',phone:'',address:'',notes:'',maps:'',geo:null,cambio:'',addrAuto:false};
+const form={name:'',phone:'',address:'',notes:'',maps:'',geo:null,cambio:'',addrAuto:false,transferi:false,comprob:''};
 async function revGeo(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es&zoom=18&addressdetails=1`,{headers:{Accept:'application/json'}});if(!r.ok)return '';const j=await r.json(),a=j.address||{};const calle=a.road||a.pedestrian||a.residential||a.footway||'',nro=a.house_number||'',barrio=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return [calle&&(calle+(nro?' '+nro:'')),barrio].filter(Boolean).join(', ').slice(0,120)}catch(e){return ''}}let geoMsg='';
 let myCoupons=[];try{myCoupons=JSON.parse(localStorage.getItem('aura-cupones')||'[]')}catch(e){}
 const keepCoupons=()=>{try{localStorage.setItem('aura-cupones',JSON.stringify(myCoupons))}catch(e){}};
@@ -642,7 +651,12 @@ function renderCart(){
   renderBar();const d=$('#drawer');if(!cat)return;const s=cat.settings||{};checkGoals();
   if(lastOrder&&!cart.length){const o=lastOrder;const msg=`Pedido #${o.num} - ${o.name}\n`+o.items.map(i=>`${i.qty}x ${i.name}${i.detail?' ('+i.detail+')':''}`).join('\n')+`\n${o.mode==='delivery'?'Delivery: '+o.address:'Retiro en el local'}\nPago: ${o.pay}\nTotal: ${money(o.total)}`;
     d.innerHTML=`<div class="dh"><h2>¡Pedido enviado!</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div><div class="db">
-     <div class="box hot"><b style="font-size:28px">#${esc(o.num)}</b><p style="margin:4px 0 0">La cocina ya lo recibió. Total <b class="money">${money(o.total)}</b> · ${esc(o.pay)}.</p>${o.pay!=='Efectivo'&&aliasTxt()?`<p style="margin:6px 0 0">Alias para pagar: <b>${esc(aliasTxt())}</b></p>`:''}</div>
+     <div class="box hot"><b style="font-size:28px">#${esc(o.num)}</b><p style="margin:4px 0 0">La cocina ya lo recibió. Total <b class="money">${money(o.total)}</b> · ${esc(o.pay)}.</p></div>${o.pay==='Mercado Pago'?(o.transferAviso?`<div class="box won" style="text-align:left"><b>✓ Avisaste que transferiste.</b><br>Administración lo confirma en un momento.</div>`:`<div class="mpay"><div class="mph">Pagá con Mercado Pago</div>
+     ${aliasTxt()?`<div class="alias2"><div><span>Alias</span><b>${esc(aliasTxt())}</b></div><button class="btn sm" data-a="copyalias">Copiar alias</button></div>`:''}
+     <div class="mpamt">Monto a transferir: <b class="money">${money(o.total)}</b></div>
+     ${form.comprob?`<div class="cpok"><img src="${form.comprob}" alt="Comprobante"><span>Comprobante adjunto ✓</span><button class="btn ghost sm" data-a="comprobdel">Quitar</button></div>`:`<label class="btn ghost upl">Adjuntar captura del comprobante (opcional)<input type="file" accept="image/*" data-comprob hidden></label>`}
+     <button class="btn tbtn" data-a="transferpost">Ya hice la transferencia · avisar</button>
+     <span class="mph2">Si preferís, también podés pagarle al repartidor cuando llegue.</span></div>`):''}
      <div class="box"><b>Ganaste un ${num(s.couponPct)}% para tu próxima compra</b><p style="margin:6px 0;font-size:26px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">Queda guardado en “Mis cupones” de este dispositivo.</span></div>
      ${s.whatsapp?`<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${esc(String(s.whatsapp).replace(/\D/g,''))}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener">Enviar también por WhatsApp</a>`:''}
      <button class="btn ghost" data-a="close">Seguir mirando la carta</button></div>`;return}
@@ -666,7 +680,12 @@ function renderCart(){
    <label class="f">Aclaraciones para la cocina<textarea data-form="notes" maxlength="200" rows="2" placeholder="Sin cebolla, bien cocido…">${esc(form.notes)}</textarea></label>
    <div><b style="font-size:14px">Forma de pago</b><div class="pays" role="group" aria-label="Forma de pago" style="margin-top:4px">${PAYS.map(p=>`<div class="seg" style="grid-template-columns:1fr"><button data-a="pay" data-v="${p}" aria-pressed="${pay===p}">${p}</button></div>`).join('')}</div></div>
    ${pay==='Efectivo'?`<label class="f">¿Con cuánto vas a pagar? <span class="mute" style="font-weight:500">(opcional, para llevarte el cambio)</span><input data-form="cambio" type="number" inputmode="numeric" min="0" step="1000" placeholder="Ej. 20000" value="${esc(form.cambio)}"></label>`:''}
-   ${pay!=='Efectivo'?`<div class="box">${aliasTxt()?`Alias para pagar: <b>${esc(aliasTxt())}</b><br>`:''}<span class="mute" style="font-size:14px">Podés pagar ahora y mandar el comprobante por WhatsApp, o pagarle al repartidor cuando llegue.</span></div>`:''}
+   ${pay==='Mercado Pago'?`<div class="mpay"><div class="mph">Pagá con Mercado Pago</div>
+     ${aliasTxt()?`<div class="alias2"><div><span>Alias</span><b>${esc(aliasTxt())}</b></div><button class="btn sm" data-a="copyalias">Copiar alias</button></div>`:''}
+     <div class="mpamt">Monto a transferir: <b class="money">${money(t.total)}</b></div>
+     ${form.comprob?`<div class="cpok"><img src="${form.comprob}" alt="Comprobante"><span>Comprobante adjunto ✓</span><button class="btn ghost sm" data-a="comprobdel">Quitar</button></div>`:`<label class="btn ghost upl">Adjuntar captura del comprobante (opcional)<input type="file" accept="image/*" data-comprob hidden></label>`}
+     <button class="btn tbtn ${form.transferi?'on':''}" data-a="transferi">${form.transferi?'✓ Ya transferí · se avisa al confirmar el pedido':'Ya hice la transferencia'}</button>
+     <span class="mph2">Si preferís, también podés pagarle al repartidor cuando llegue.</span></div>`:''}
    <div class="box ${coupon?'won':''}">${coupon?`<div class="wb">${coupon.type==='regalo'?'¡Tenés un regalo!':'¡Ahorraste '+(coupon.type==='pct'?coupon.val+'%':money(t.couponSaving))+'!'}</div>
      <div class="ws">${coupon.type==='regalo'?esc(prod(coupon.val)?.name||'Producto de regalo')+(t.couponSaving?' · te lo regalamos':' · agregalo al carrito'):'Son <b class="money">'+money(t.couponSaving)+'</b> menos en este pedido'}</div>
      <div class="wc"><span>Cupón <b>${esc(coupon.code)}</b></span><button class="btn ghost sm" data-a="uncp">Quitar</button></div>`:`${myCoupons.length?`<div class="cphave"><span class="cpic">%</span><div><b>¡Tenés ${myCoupons.length===1?'1 cupón':myCoupons.length+' cupones'} de descuento!</b><span>Tocá uno para usarlo en este pedido.</span></div></div>
@@ -713,16 +732,17 @@ async function send(){
   const dn=new Date(),pref=String(dn.getFullYear()).slice(2)+String(dn.getMonth()+1).padStart(2,'0')+String(dn.getDate()).padStart(2,'0');let seq=0;
   try{const d0=new Date();d0.setHours(0,0,0,0);const q=await db.collection('orders').where('createdAt','>=',d0.getTime()).get();q.docs.forEach(x=>{const m=String(x.data().num||'').match(/^(\d{6})-(\d+)$/);if(m&&m[1]===pref)seq=Math.max(seq,+m[2])})}catch(e){orders.forEach(x=>{const m=String(x.num||'').match(/^(\d{6})-(\d+)$/);if(m&&m[1]===pref)seq=Math.max(seq,+m[2])})}
   const o={num:pref+'-'+String(seq+1).padStart(2,'0'),createdAt:Date.now(),status:'nuevo',name:form.name.trim(),phone:form.phone.trim(),
-    address:mode==='delivery'?form.address.trim():'',geo:mode==='delivery'&&form.geo?form.geo:null,maps:mode==='delivery'&&validMaps(form.maps)?form.maps.trim():'',notes:form.notes.trim(),mode,pay,pagaCon:pay==='Efectivo'&&num(form.cambio)>t.total?num(form.cambio):0,
+    address:mode==='delivery'?form.address.trim():'',geo:mode==='delivery'&&form.geo?form.geo:null,maps:mode==='delivery'&&validMaps(form.maps)?form.maps.trim():'',notes:form.notes.trim(),mode,pay,...(pay==='Mercado Pago'&&form.transferi?{cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:'Cliente'},transferAviso:Date.now(),comprob:!!form.comprob}:{}),pagaCon:pay==='Efectivo'&&num(form.cambio)>t.total?num(form.cambio):0,
     items:t.lines.map(l=>({name:lineName(l),qty:l.qty,detail:lineDetail(l),unit:l.unit})),subtotal:t.subtotal,combos:t.applied,comboSaving:t.comboSaving,
     coupon:coupon?.code||'',couponLabel:coupon?cpLabel(coupon):'',tierSaving:t.tierSaving,couponSaving:t.couponSaving,shipping:t.shipping,total:t.total,newCoupon:code};
   try{
-    await db.collection('orders').doc(id).set(o);
+    await db.collection('orders').doc(id).set(o);o.id=id;
+    if(o.comprob&&form.comprob){try{await db.doc('comprob/'+id).set({data:form.comprob,at:Date.now()})}catch(e){}}
     if(coupon){try{await db.doc('coupons/'+coupon.code).update(coupon.single?{used:true,usedBy:id,uses:coupon.uses+1}:{uses:coupon.uses+1})}catch(e){}}
     myCoupons=myCoupons.filter(c=>c.code!==coupon?.code);
     if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num});myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
     myCoupons=myCoupons.slice(0,10);keepCoupons();
-    lastOrder=o;cart=[];coupon=null;mode='';form.notes='';form.geo=null;form.maps='';form.cambio='';geoMsg='';
+    lastOrder=o;cart=[];coupon=null;mode='';form.notes='';form.geo=null;form.maps='';form.cambio='';form.transferi=false;if(!(pay==='Mercado Pago'&&!o.transferAviso))form.comprob='';geoMsg='';
   }catch(e){err=e?.code==='invalid_argument'?'No tenés permiso para enviar pedidos en esta app.':'No se pudo enviar el pedido. Probá de nuevo.'}
   busy=false;renderCart();
 }
@@ -734,7 +754,7 @@ const msgCambio=o=>`Hola ${o.name}! Tu pedido #${o.num} de Aura Shaw & Panqué s
 const cambioTxt=o=>num(o.pagaCon)>num(o.total)?`Paga con ${money(o.pagaCon)} · llevar ${money(num(o.pagaCon)-num(o.total))} de cambio`:'';
 const msgAfuera=o=>`Hola ${o.name}! Soy ${rider||'el repartidor'} de Aura Shaw & Panqué. Estoy afuera con tu pedido #${o.num}. ${o.paid?'Ya está pagado.':'Total a pagar: '+money(o.total)+'.'}`;
 const msgDemora=o=>`Hola ${o.name}! Te pedimos disculpas: tu pedido #${o.num} de Aura Shaw & Panqué está demorando un poco más de lo habitual. Ya lo estamos terminando y te avisamos apenas ${o.mode==='delivery'?'salga':'esté listo'}. ¡Gracias por la paciencia!`;
-function verBanner(){const l=orders.filter(o=>o.cobro?.estado==='verificar');if(!l.length)return '';return `<div class="alert warn" role="alert"><span>Verificar ingreso por Mercado Pago: ${l.map(o=>'#'+esc(o.num)+' '+money(o.total)).join(', ')}</span>${role==='admin'?'<button data-a="gocurso">Ver</button>':''}</div>`}
+function verBanner(){const l=orders.filter(o=>o.cobro?.estado==='verificar');if(!l.length)return '';return `<div class="alert warn" role="alert"><span>Confirmar transferencia de Mercado Pago: ${l.map(o=>'#'+esc(o.num)+' '+money(o.total)).join(', ')}</span>${role==='admin'?'<button data-a="gocurso">Ver</button>':''}</div>`}
 function loyalBanner(){if(!histLoaded||admTab==='clientes')return '';const n=loyal().filter(c=>c.elig).length;return n?`<div class="alert ok" role="status"><span>${n} ${n===1?'cliente frecuente espera':'clientes frecuentes esperan'} un premio</span><button data-a="goclientes">Ver</button></div>`:''}
 function renderClientes(){
   if(!histLoaded){loadHist();return '<div class="wrap adm"><div class="empty">Analizando el historial de pedidos…</div></div>'}
@@ -805,14 +825,14 @@ function renderReparto(){
     <div class="addr">${esc(o.address)}</div><div>${esc(o.name)} · ${esc(o.phone)}</div>
     ${g?`<div class="mute" style="font-size:14px">${hasGeo(o)?'El cliente compartió su ubicación GPS':'El cliente pegó su ubicación de Google Maps'}</div>`:''}
     ${o.notes?`<div class="nt">${esc(o.notes)}</div>`:''}
-    ${isPaid(o)?(payOf(o)==='Mercado Pago'?`<div class="cobrar mpbox"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M7 12.5l3.2 3.2L17.5 8.4" fill="none" stroke="#009ee3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Pagado con Mercado Pago</b><br><span>No cobrar · <span class="money">${money(o.total)}</span></span></div></div>`:`<div class="cobrar ok">Pagado ✓ (${esc(payOf(o))}) · no cobrar</div>`):`<div class="cobrar">A cobrar: <span class="money">${money(o.total)}</span> · el cliente eligió ${esc(o.pay)}${o.pay==='Efectivo'?`<br>${cambioTxt(o)?esc(cambioTxt(o)):'No avisó con cuánto paga: llevá cambio.'}`:''}</div>`}
+    ${isPaid(o)?(payOf(o)==='Mercado Pago'?`<div class="cobrar mpbox"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M7 12.5l3.2 3.2L17.5 8.4" fill="none" stroke="#009ee3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Pagado con Mercado Pago</b><br><span>No cobrar · <span class="money">${money(o.total)}</span></span></div></div>`:`<div class="cobrar ok">Pagado ✓ (${esc(payOf(o))}) · no cobrar</div>`):o.cobro?.estado==='verificar'?`<div class="cobrar mpbox"><div><b>El cliente avisó que transfirió</b><br><span>Administración lo está confirmando · no cobrar</span></div></div>`:`<div class="cobrar">A cobrar: <span class="money">${money(o.total)}</span> · el cliente eligió ${esc(o.pay)}${o.pay==='Efectivo'?`<br>${cambioTxt(o)?esc(cambioTxt(o)):'No avisó con cuánto paga: llevá cambio.'}`:''}</div>`}
     <ul>${(o.items||[]).map(i=>`<li>${num(i.qty)}× ${esc(i.name)}</li>`).join('')}</ul>
     <div class="acts g2">${g?`<a class="btn wide" href="${esc(g)}" target="_blank" rel="noopener">Abrir ubicación en Google Maps</a>`:''}
      <a class="btn wide ${g?'ghost':''}" href="${esc(addrUrl(o))}" target="_blank" rel="noopener">Ir por la dirección escrita</a>
      <a class="btn ghost" href="https://wa.me/${esc(waNum(o.phone))}" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="tel:${esc(tel)}">Llamar</a></div>
     ${go?`<div class="acts" style="margin-top:6px"><a class="btn ${o.afueraAt?'ghost':''}" href="${esc(waLink(o.phone,msgAfuera(o)))}" target="_blank" rel="noopener" data-a="afuera" data-v="${id}">${o.afueraAt?'Avisado a las '+hora(o.afueraAt)+' · avisar de nuevo':'Avisar por WhatsApp que estoy afuera'}</a></div>`:''}
     <div class="acts" style="margin-top:6px">${!go?`<a class="btn" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="salgo" data-v="${id}">Salgo · avisar al cliente</a>${isPaid(o)?`<button class="btn ghost" data-a="st" data-v="${id}" data-d="entregado">Entregado</button>`:''}`
-      :isPaid(o)?`<button class="btn wide" data-a="st" data-v="${id}" data-d="entregado">Entregado · avisar a administración</button>`
+      :(isPaid(o)||o.cobro?.estado==='verificar')?`<button class="btn wide" data-a="st" data-v="${id}" data-d="entregado">Entregado · avisar a administración</button>`
       :riderPay[o.id]==='mp'?`</div><div class="box"><b>Cobro por Mercado Pago</b>${aliasTxt()?`<div class="alias"><span>Alias<br><b>${esc(aliasTxt())}</b></span><button class="btn ghost sm" data-a="copyalias">Copiar</button></div>`:'<p class="err">Falta cargar el alias en Administración.</p>'}
         <p style="margin:0 0 8px">Monto: <b class="money">${money(o.total)}</b>. Cuando el cliente te muestre el pago hecho, avisá a administración.</p>
         <div class="acts"><button class="btn" data-a="cobromp" data-v="${id}">Pagó · avisar a administración</button><button class="btn ghost" data-a="selpay" data-v="${id}" data-d="">Volver</button></div>`
@@ -827,8 +847,8 @@ function renderReparto(){
 function renderCurso(){
   const act=orders.filter(o=>['nuevo','prep','listo','encamino'].includes(o.status)).sort((a,b)=>a.createdAt-b.createdAt),L=lateMin();
   const ver=orders.filter(o=>['verificar','rechazado'].includes(o.cobro?.estado)).sort((a,b)=>num(a.cobro.at)-num(b.cobro.at));
-  const verHtml=ver.length&&can('verificar')?`<section><h2>Pagos a verificar</h2><p class="mute" style="margin:0 0 10px">El repartidor cobró por Mercado Pago. Revisá en la cuenta si entró la plata.</p>${ver.map(o=>`<article class="ord ${o.cobro.estado==='rechazado'?'late':''}"><header><b>#${esc(o.num)}</b><span class="money"><b>${money(o.total)}</b></span></header>
-     <div>${esc(o.name)} · ${esc(o.phone)} · cobró ${esc(o.cobro.rider||'el repartidor')} a las ${hora(o.cobro.at)}</div>
+  const verHtml=ver.length&&can('verificar')?`<section><h2>Transferencias para confirmar</h2><p class="mute" style="margin:0 0 10px">Revisá en la cuenta de Mercado Pago si entró la plata y confirmá.</p>${ver.map(o=>`<article class="ord ${o.cobro.estado==='rechazado'?'late':''}"><header><b>#${esc(o.num)}</b><span class="money"><b>${money(o.total)}</b></span></header>
+     <div>${esc(o.name)} · ${esc(o.phone)} · ${o.cobro.rider==='Cliente'?'<b>el cliente avisó que transfirió</b>':'cobró '+esc(o.cobro.rider||'el repartidor')} a las ${hora(o.cobro.at)}</div>${o.comprob?`<div class="acts" style="margin-top:6px"><button class="btn ghost wide" data-a="vercomp" data-v="${esc(o.id)}">Ver comprobante</button></div>`:''}
      ${o.cobro.estado==='rechazado'?'<div class="cobrar no">Marcado como NO ingresado. Contactá al cliente.</div>':''}
      <div class="acts" style="margin-top:8px"><button class="btn" data-a="verok" data-v="${esc(o.id)}">Ingresó ✓</button>${o.cobro.estado==='verificar'?`<button class="btn ghost" data-a="verno" data-v="${esc(o.id)}">No ingresó</button>`:''}<a class="btn ghost" href="https://wa.me/${esc(waNum(o.phone))}" target="_blank" rel="noopener">WhatsApp al cliente</a></div></article>`).join('')}</section>`:'';
   return `<div class="wrap adm">${verHtml}<section><p class="mute" style="margin:0 0 10px">En rojo, los que llevan más de ${L} minutos sin entregarse. El tiempo se cambia en “Accesos y alertas”.</p>
@@ -1077,6 +1097,11 @@ document.addEventListener('click',e=>{
   else if(a==='geo'){geoMsg='Buscando tu ubicación…';renderCart();if(!navigator.geolocation){geoMsg='Tu navegador no permite compartir la ubicación. Pegá el link de Google Maps.';renderCart();return}
     navigator.geolocation.getCurrentPosition(async p=>{form.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)};geoMsg='Ubicación guardada. Buscando tu dirección…';renderCart();const ad=await revGeo(form.geo.lat,form.geo.lng);if(ad&&(!form.address.trim()||form.addrAuto)){form.address=ad;form.addrAuto=true;geoMsg='Completamos la dirección con tu ubicación (precisión '+form.geo.acc+' m). Revisala y agregá número, piso o referencia.'}else geoMsg=ad?'Ubicación guardada (precisión '+form.geo.acc+' m).':'Ubicación guardada (precisión '+form.geo.acc+' m). No pudimos leer la calle: escribila arriba.';renderCart()},e=>{geoMsg=e&&e.code===1?'Bloqueaste el permiso de ubicación para esta página. Activalo en el candado de la barra de direcciones, o pegá el link de Google Maps.':'No pudimos obtener tu ubicación (activá el GPS del celular) o pegá el link de Google Maps.';renderCart()},{enableHighAccuracy:true,timeout:12000})}
   else if(a==='retcob'){const o=orders.find(x=>x.id===v);if(o)db.doc('orders/'+v).update({status:'entregado',at_entregado:Date.now(),paid:true,cobro:{metodo:o.pay,estado:'ok',at:Date.now(),rider:'Mostrador'}}).then(()=>toast('Pedido #'+o.num+' entregado y cobrado')).catch(()=>toast('No se pudo actualizar'))}
+  else if(a==='transferi'){form.transferi=!form.transferi;renderCart()}
+  else if(a==='comprobdel'){form.comprob='';renderCart()}
+  else if(a==='transferpost'){const o=lastOrder;if(!o||!o.id||!db)return;const c=!!form.comprob;db.doc('orders/'+o.id).update({cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:'Cliente'},transferAviso:Date.now(),comprob:c}).then(async()=>{if(c){try{await db.doc('comprob/'+o.id).set({data:form.comprob,at:Date.now()})}catch(e){}}form.comprob='';o.transferAviso=Date.now();renderCart();toast('¡Listo! Avisamos que transferiste')},()=>toast('No se pudo avisar. Probá de nuevo.'))}
+  else if(a==='vercomp'){db?.doc('comprob/'+v).get().then(s=>{const d=s.exists?s.data()?.data:'';const m=$('#modal');if(!okImg(d)){toast('No hay comprobante adjunto');return}m.innerHTML=`<div class="shade" data-a="compclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Comprobante"><h3>Comprobante</h3><img src="${d}" alt="Comprobante de transferencia" style="width:100%;border-radius:12px;margin-top:8px"><button class="btn" style="width:100%;margin-top:10px" data-a="compclose">Cerrar</button></div>`})}
+  else if(a==='compclose'){$('#modal').innerHTML=''}
   else if(a==='addrok'){form.addrAuto=false;renderCart()}
   else if(a==='geoclr'){form.geo=null;geoMsg='';renderCart()}
   else if(a==='salgo'){db?.doc('orders/'+v).update({status:'encamino',at_encamino:Date.now(),avisado:true,rider:rider||''}).catch(()=>toast('No se pudo actualizar'))}
@@ -1162,6 +1187,7 @@ document.addEventListener('input',e=>{
   else if(ds.s){draft.settings[ds.s]=val;markDirty()}
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&'comprob' in e.target.dataset){const t=e.target,f=t.files?.[0];t.value='';if(!f)return;fileToJpeg(f,1100).then(d=>{form.comprob=d;form.transferi=true;renderCart()},()=>toast('No se pudo usar esa imagen'));return}
   if(e.target.dataset?.img){const t=e.target,key=t.dataset.img,f=t.files?.[0];t.value='';if(!f||!db)return;toast('Cargando foto…');fileToJpeg(f).then(d=>db.doc('imgs/'+key).set({data:d,at:Date.now()})).then(()=>toast('Foto actualizada'),()=>toast('No se pudo usar esa imagen'));return}
   const t=e.target;
   if(t.dataset.perm){const np={...perms(),[t.dataset.perm]:t.checked};db.doc('menu/access').set({...(access||{}),perms:{...(access?.perms||{}),cajero:np}}).then(()=>toast('Permiso actualizado'),()=>toast('No se pudo guardar'));return}
@@ -1203,7 +1229,7 @@ render();
     const prev=new Set(orders.map(o=>o.id));const raw=s.docs.map(x=>({id:x.id,...x.data()}));if(histLoaded)raw.forEach(o=>hist[o.id]=o);orders=raw.filter(o=>!o.archivado);
     if(!first&&view()==='cocina'&&orders.some(o=>!prev.has(o.id)))toast('¡Entró un pedido nuevo!');first=false;
     const rd=orders.filter(o=>o.mode==='delivery'&&o.status==='listo').map(o=>o.id);if(view()==='reparto'&&rd.some(id=>!prevReady.has(id)))toast('Hay un pedido listo para salir');prevReady=new Set(rd);
-    const vr=orders.filter(o=>o.cobro?.estado==='verificar').map(o=>o.id);if(verInit&&view()==='admin'&&vr.some(id=>!prevVer.has(id)))toast('Un repartidor cobró por Mercado Pago: verificá el ingreso');prevVer=new Set(vr);
+    const vr=orders.filter(o=>o.cobro?.estado==='verificar').map(o=>o.id);if(verInit&&view()==='admin'&&vr.some(id=>!prevVer.has(id)))toast('Nueva transferencia de Mercado Pago para confirmar');prevVer=new Set(vr);
     const dl=orders.filter(o=>o.status==='entregado'&&o.deliveredBy);if(verInit&&view()==='admin')dl.filter(o=>!prevDel.has(o.id)).forEach(o=>toast('Pedido #'+o.num+' entregado por '+o.deliveredBy));prevDel=new Set(dl.map(o=>o.id));verInit=true;
     const v=view();if(v==='cocina'||v==='reparto'||((v==='admin'||v==='cajero')&&(!SECT[admTab]||['caja','curso'].includes(admTab))))render();
   },()=>{});
