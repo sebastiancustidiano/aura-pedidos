@@ -907,10 +907,12 @@ async function createReward(key){
   render();
 }
 function lateBanner(){const l=lateOrders();if(!l.length)return '';return `<div class="alert" role="alert"><span>${l.length} ${l.length===1?'pedido demorado':'pedidos demorados'} (más de ${lateMin()} min): ${l.map(o=>'#'+esc(o.num)).join(', ')}</span>${role==='admin'||role==='cajero'?'<button data-a="gocurso">Ver</button>':''}</div>`}
-function acts(o){
+function acts(o,adm){
   const s=cat.settings||{},id=esc(o.id),k=o.status;
   if(cancelAsk===o.id)return `<button class="btn" style="background:var(--red);color:#fff" data-a="st" data-v="${id}" data-d="cancelado">Sí, cancelar</button><button class="btn ghost" data-a="nocancel">No</button>`;
   const cancel=role==='cajero'&&!can('cancelar')?'':`<button class="btn ghost" data-a="ask" data-v="${id}">Cancelar</button>`,admCancel=can('cancelar')?cancel:'';
+  if(adm&&k==='nuevo')return `<span class="stp">${o.confirmado?'Confirmado · espera cocina':'Esperando confirmación'}</span>`+cancel;
+  if(adm&&k==='prep')return `<span class="stp">🍳 En preparación en cocina</span>`+cancel;
   if(k==='nuevo')return (mpWait(o)?`<span class="cgate" style="margin:0">⏳ Esperando que Administración confirme la transferencia</span>`:`<button class="btn" data-a="st" data-v="${id}" data-d="prep">Empezar</button>`)+cancel;
   if(k==='prep')return `<button class="btn" data-a="st" data-v="${id}" data-d="listo">Marcar listo</button>`+cancel;
   if(k==='listo'&&o.mode==='delivery')return `<span class="stp">Esperando repartidor</span><a class="btn ghost" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="disp" data-v="${id}">Despachar sin app</a>`+admCancel;
@@ -978,7 +980,7 @@ function renderCurso(){
      ${confGate(o,id)}
      ${can('avisar')?`<div class="acts" style="margin-top:8px"><a class="btn ${late?'':'ghost'}" href="${esc(waLink(o.phone,msgDemora(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Demora">Avisar demora</a>
       ${o.mode==='delivery'?`<a class="btn ghost" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Salió">Avisar que salió</a>`:`<a class="btn ghost" href="${esc(waLink(o.phone,msgListo(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Listo para retirar">Avisar que está listo</a>`}</div>`:''}
-     <div class="acts" style="margin-top:6px">${role==="cajero"?cajActs(o):acts(o)}</div></article>`}).join(''):'<p class="mute">No hay pedidos en curso.</p>'}</section>
+     <div class="acts" style="margin-top:6px">${role==="cajero"?cajActs(o):acts(o,true)}</div></article>`}).join(''):'<p class="mute">No hay pedidos en curso.</p>'}</section>
    ${(()=>{const d=orders.filter(o=>o.status==='entregado'&&dayKey(o.createdAt)===todayKey()).sort((a,b)=>num(b.at_entregado)-num(a.at_entregado)).slice(0,8);return d.length?`<section><h2>Entregados hoy</h2><div class="scroll"><table class="tbl"><tbody>${d.map(o=>`<tr><td>${hora(o.at_entregado)}</td><td><b>#${esc(o.num)}</b></td><td>${esc(o.name)}</td><td>${o.mode==='delivery'?'Entregó '+esc(o.deliveredBy||'—'):'Retiró'}</td><td class="n money">${money(o.total)}</td></tr>`).join('')}</tbody></table></div></section>`:''})()}</div>`;
 }
 function renderAccesos(){
