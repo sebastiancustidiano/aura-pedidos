@@ -643,7 +643,7 @@ const SVGQ='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="
 let scr='home';
 function renderCliente(){
   const qq=q.trim();
-  const top=`<div class="ytop"><div class="wrap">${scr!=='home'||qq?'<button class="back" data-a="home" aria-label="Volver al inicio">←</button>':''}<label class="pill">${SVGQ}<input id="q" type="search" autocomplete="off" placeholder="${scr==='home'?'¿Qué se te antoja hoy?':'Buscá en '+esc(scr==='Promos'?'la carta':scr)}" aria-label="Buscar en la carta" value="${esc(q)}"></label></div></div>`;
+  const top=`<div class="ytop"><div class="wrap">${scr!=='home'||qq?'<button class="back" data-a="home" aria-label="Volver al menú principal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</button>':''}<label class="pill">${SVGQ}<input id="q" type="search" autocomplete="off" placeholder="${scr==='home'?'¿Qué se te antoja hoy?':'Buscá en '+esc(scr==='Promos'?'la carta':scr)}" aria-label="Buscar en la carta" value="${esc(q)}"></label></div></div>`;
   if(scr==='home'&&!qq)return top+renderHome();
   const title=scr==='home'?'Resultados':scr==='Promos'?'Promos y combos':scr;
   return top+`<div class="wrap list"><h2>${esc(title)}</h2><div class="plist" id="grid"></div><p class="sample">Precios de ejemplo · fotos de @aurashaw.panque</p></div>`;
@@ -1379,9 +1379,9 @@ document.addEventListener('click',e=>{
   else if(a==='paid'){db?.doc('orders/'+v).update({paid:true,paidAt:Date.now()}).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='afuera'){const o=orders.find(x=>x.id===v);if(o)db?.doc('orders/'+v).update({afueraAt:Date.now(),avisos:[...(o.avisos||[]),'Repartidor afuera '+hora(Date.now())].slice(-10)}).catch(()=>{})}
   else if(a==='rack'){db?.doc('orders/'+v).update({riderAck:true}).catch(()=>{})}
-  else if(a==='scr'){scr=v;q='';render();scrollTo(0,0)}
+  else if(a==='scr'){if(scr==='home')try{history.pushState({cat:1},'')}catch(e){}scr=v;q='';render();scrollTo(0,0)}
   else if(a==='home'&&b.classList.contains('logo')&&!role&&(taps=[...taps.filter(t=>Date.now()-t<2500),Date.now()]).length>=5){taps=[];staff={r:'cocina',err:''};renderStaff()}
-  else if(a==='home'){if(locked()&&!allowed(role).includes('cliente')){render();scrollTo(0,0);return}scr='home';q='';if(view()!=='cliente')location.hash='cliente';render();scrollTo(0,0)}
+  else if(a==='home'){if(locked()&&!allowed(role).includes('cliente')){render();scrollTo(0,0);return}if(scr!=='home'&&history.state?.cat){scr='home';q='';try{history.back()}catch(e){}render();scrollTo(0,0);return}scr='home';q='';if(view()!=='cliente')location.hash='cliente';render();scrollTo(0,0)}
   else if(a==='cat'){filter=v;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===v));renderGrid()}
   else if(a==='sclose'){sheet=null;renderSheet();if(history.state?.sheet)try{history.back()}catch(e){}}
   else if(a==='sq'){sheet.qty=Math.min(30,Math.max(1,sheet.qty+Number(d)));renderSheet()}
@@ -1444,7 +1444,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.sec)cartaOpen[d.dataset.sec]=d.open;if(d.dataset?.kit){kitOpen[d.dataset.kit]=d.open;try{localStorage.setItem('aura-kit',JSON.stringify(kitOpen))}catch(x){}}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='stkey'){e.preventDefault();staffLogin();return}if(e.key==='Escape'){if(staff){staff=null;renderStaff()}else if(sheet){sheet=null;renderSheet()}else closeDrawer()}});
-addEventListener('popstate',()=>{if(sheet){sheet=null;renderSheet()}});
+addEventListener('popstate',()=>{if(sheet){sheet=null;renderSheet()}else if(view()==='cliente'&&scr!=='home'){scr='home';q='';render();scrollTo(0,0)}});
 addEventListener('hashchange',()=>{render();if(location.hash==='#personal'&&!staff){staff={r:role&&role!=='admin'?role:'cocina',err:''};renderStaff()}});
 if(location.hash==='#personal'){staff={r:'cocina',err:''};setTimeout(renderStaff,300)}
 let taps=[];
@@ -1509,7 +1509,7 @@ body[data-v=cliente] .info{color:#cdbb9c!important}body[data-v=cliente] .info b{
 .cc .promo{box-shadow:inset 0 0 0 2px #0b0907}
 .pill{background:#16120ecc!important;border:1.5px solid #c98d2a88!important;box-shadow:0 0 0 4px #f3c86711,0 8px 20px #0008!important;color:var(--ink)}
 .pill input{color:var(--ink)!important}.pill input::placeholder{color:#bfae92}.pill svg{stroke:var(--g2)}
-.back{background:#ffffff14;color:var(--g2);border:1px solid #c98d2a66}
+.back{width:auto!important;height:54px!important;padding:0 16px 0 10px;display:flex;align-items:center;gap:4px;border-radius:99px!important;background:linear-gradient(180deg,var(--g2),var(--g3))!important;color:#1a1206!important;border:0!important;font-size:19px!important;font-weight:800;box-shadow:0 0 0 3px #f3c86733,0 6px 16px #000a}.back svg{width:24px;height:24px}.back:active{transform:scale(.96)}
 .hi{background:#16120ee6;color:var(--ink);border:1.5px solid #c98d2a66}.hi button{background:linear-gradient(180deg,var(--g2),var(--g3));color:#1a1206}
 .orbit::before{background:radial-gradient(circle,#f3c86733 0,#f3c86711 40%,#0000 70%)}
 .cc{background:#0b0907;border:4px solid transparent;background-image:linear-gradient(#0b0907,#0b0907),linear-gradient(160deg,var(--g1),var(--g3) 50%,var(--g4));background-origin:border-box;background-clip:padding-box,border-box;box-shadow:0 0 22px #f3c86733,0 10px 22px #000a}
