@@ -582,8 +582,8 @@ let reg=null,editProf=false;
 const saveProf=p=>{prof=p;try{localStorage.setItem('aura-cliente',JSON.stringify(p))}catch(e){}};
 const form={name:'',phone:'',address:'',notes:'',maps:'',geo:null,cambio:'',addrAuto:false,transferi:false,comprob:''};
 async function revGeo(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es&zoom=18&addressdetails=1`,{headers:{Accept:'application/json'}});if(!r.ok)return '';const j=await r.json(),a=j.address||{};const calle=a.road||a.pedestrian||a.residential||a.footway||'',nro=a.house_number||'',barrio=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return [calle&&(calle+(nro?' '+nro:'')),barrio].filter(Boolean).join(', ').slice(0,120)}catch(e){return ''}}let geoMsg='';
-let myCoupons=[];try{myCoupons=JSON.parse(localStorage.getItem('aura-cupones')||'[]')}catch(e){}
-const keepCoupons=()=>{try{localStorage.setItem('aura-cupones',JSON.stringify(myCoupons))}catch(e){}};
+let myCoupons=[];try{localStorage.removeItem('aura-cupones')}catch(e){}
+const keepCoupons=()=>{};
 const locked=()=>!!role&&role!=='admin';
 const view=()=>{const v=({'#admin':'admin','#cocina':'cocina','#reparto':'reparto','#cajero':'cajero'})[location.hash]||'cliente';if(locked())return allowed(role).includes(v)?v:role;return v==='cliente'||allowed(role).includes(v)?v:'cliente'};
 const prod=id=>cat?.products?.find(p=>p.id===id);
@@ -762,7 +762,7 @@ function renderCart(){if(cart.length)setTimeout(()=>cliCheck(true),0);
      <div class="trk ${canc?'cx':conf?'ok':''}"><div class="trn"><span>Pedido <b>#${esc(o.num)}</b></span><span class="money">${money(total)}</span></div>${canc?'':(()=>{const ti=trkInfo(o);return `<div class="tbar big ${ti.done?'done':''}"><span class="tfill" style="width:${ti.pct}%"></span><span class="tmoto" style="left:${ti.pct}%">${trkIco(o,ti)}</span></div><div class="tpct">${esc(ti.lbl)} · ${ti.pct}%</div>`})()}
       ${canc?'<p style="margin:6px 0 0">Si tenés dudas, escribinos por WhatsApp.</p>':`<ol class="steps">${STEPS.map(([l,on],i)=>`<li class="${on?'on':''} ${on&&!(STEPS[i+1]||[])[1]?'cur':''}"><span></span>${l}</li>`).join('')}</ol>`}</div>
      ${payStep}${payInfo}
-     ${o.newCoupon?`<div class="box"><b>${role?`El cliente ganó un ${num(s.couponPct)}% para su próxima compra`:`Ganaste un ${num(s.couponPct)}% para tu próxima compra`}</b><p style="margin:6px 0;font-size:24px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">${role?'Queda asociado a su teléfono: le aparece solo cuando vuelva a pedir con ese número.':'Queda guardado en "Mis cupones" de este celular.'}</span></div>`:''}
+     ${o.newCoupon?`<div class="box"><b>${role?`El cliente ganó un ${num(s.couponPct)}% para su próxima compra`:`Ganaste un ${num(s.couponPct)}% para tu próxima compra`}</b><p style="margin:6px 0;font-size:24px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">${role?'Queda asociado a su teléfono: le aparece solo cuando vuelva a pedir con ese número.':'Queda asociado a tu teléfono: te aparece cuando vuelvas a pedir con ese número.'}</span></div>`:''}
      <button class="btn ghost" data-a="close">Seguir mirando la carta</button>${['entregado','cancelado'].includes(stt)?'<button class="btn ghost" data-a="trkdone">Cerrar seguimiento</button>':''}</div>`;return}
 
   const t=totals(),pct=Math.min(100,num(s.freeMin)?t.after/num(s.freeMin)*100:100);
@@ -813,7 +813,7 @@ function cliCheck(now){const k=p10(form.phone);clearTimeout(cliTimer);
   if(k.length<10){if(cliKey){cliKey='';cliInfo=null;paintCli()}return}
   if(k===cliKey||k===cliBusy)return;
   cliTimer=setTimeout(async()=>{cliBusy=k;paintCli();try{const r=await lookupClient(k);if(p10(form.phone)!==k)return;cliKey=k;cliInfo=r||{count:0,coupons:[]};if(!form.name.trim()&&cliInfo.name){form.name=cliInfo.name;const ni=$('[data-form=name]');if(ni)ni.value=cliInfo.name}
-      if(!role&&cliInfo.coupons?.length){let add=false;cliInfo.coupons.forEach(c=>{if(!myCoupons.some(m=>m.code===c.code)){myCoupons.push({code:c.code,label:c.type==='monto'?money(c.value):c.type==='regalo'?'Regalo':num(c.value)+'%'});add=true}});if(add)keepCoupons()}}
+      }
     catch(e){cliInfo=null}finally{cliBusy='';paintCli()}},now?0:500)}
 function cliHtml(){const k=p10(form.phone);if(k.length<10)return '';
   if(cliBusy===k)return '<div class="cli wait">Buscando si ya sos cliente…</div>';
@@ -898,7 +898,7 @@ async function send(){
     if(o.comprob&&form.comprob){try{await db.doc('comprob/'+id).set({data:form.comprob,at:Date.now()})}catch(e){}}
     if(coupon){try{await db.doc('coupons/'+coupon.code).update(coupon.single?{used:true,usedBy:id,uses:coupon.uses+1}:{uses:coupon.uses+1})}catch(e){}}
     myCoupons=myCoupons.filter(c=>c.code!==coupon?.code);
-    if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num,ownerPhone:waNum(o.phone)});if(!role)myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
+    if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num,ownerPhone:waNum(o.phone)});}catch(e){}}cliKey='';cliInfo=null;
     myCoupons=myCoupons.slice(0,10);keepCoupons();
     lastOrder=o;payDraft='';trackOrder(o.id);cart=[];coupon=null;mode='';form.notes='';form.geo=null;form.maps='';form.cambio='';form.transferi=false;if(!(pay==='Mercado Pago'&&!o.transferAviso))form.comprob='';geoMsg='';
   }catch(e){err=e?.code==='invalid_argument'?'No tenés permiso para enviar pedidos en esta app.':'No se pudo enviar el pedido. Probá de nuevo.'}
