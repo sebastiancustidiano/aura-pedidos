@@ -456,7 +456,7 @@ const canGeo=()=>!!(window.isSecureContext&&navigator.geolocation);
 const hasGeo=o=>o.geo&&isFinite(o.geo.lat)&&isFinite(o.geo.lng);
 const geoUrl=o=>hasGeo(o)?`https://www.google.com/maps/dir/?api=1&destination=${Number(o.geo.lat)},${Number(o.geo.lng)}`:validMaps(o.maps)?String(o.maps).trim():'';
 const addrUrl=o=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((o.address||'')+', Corrientes, Argentina');
-async function hashKey(k){const t='aura:'+k;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+t}}
+async function hashKey(k){const t='aura2:'+k;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+t}}
 const payOf=o=>o.cobro?.metodo||o.pay;const isPaid=o=>!!o.paid;let riderPay={},prevVer=new Set(),verInit=false,prevDel=new Set();
 const aliasTxt=()=>cat?.settings?.alias||'';
 let hist={},histLoaded=false,histLoading=false,rewards={},fidDoc=null,fidDraft={},fidMsg='',rwOpen=null,rwDraft={type:'pct',value:15,pid:'',days:30},rwDone={},rwMsg='';
@@ -1197,7 +1197,7 @@ const prod2=id=>draft.products.some(p=>p.id===id);
 
 function localDB(seed){
   const K='aura-db-local';let store={};const load=()=>{try{store=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){store={}}};load();
-  if(!store['menu/catalog'])store['menu/catalog']=seed;if(!store['menu/access'])store['menu/access']={"cocina": "45655a6a35c2e69a97e995c6e66164339273ee38698eea018de77f603269ac8c", "reparto": "bf5452968b231d1cee9a840e0151fda72330dbdb7d2a9e5d36245af2b29eabfd", "admin": "1bdc66c7fa4f988fae488f91c70108a556ca41453c58b0c68e90fdc41be7459d", "cajero": "9cdaf1c8fb011b8807c9fd9747544704d5b7a143ab92f867b6936a65d73a9d57", "lateMin": 25, "reportName": "Marcelo Lambrecht", "reportPhone": "5493794045408"};
+  if(!store['menu/catalog'])store['menu/catalog']=seed;if(!store['menu/access'])store['menu/access']={"admin": "f147e805dc9a16271406ad61735cd0fd9cd6ac84779028053037e8bd36bca16b", "cajero": "f147e805dc9a16271406ad61735cd0fd9cd6ac84779028053037e8bd36bca16b", "cocina": "f147e805dc9a16271406ad61735cd0fd9cd6ac84779028053037e8bd36bca16b", "reparto": "f147e805dc9a16271406ad61735cd0fd9cd6ac84779028053037e8bd36bca16b"};
   const subs=new Set(),notify=()=>setTimeout(()=>subs.forEach(f=>f()),0);
   const persist=()=>{try{localStorage.setItem(K,JSON.stringify(store))}catch(e){}notify()};persist();
   addEventListener('storage',e=>{if(e.key===K){load();notify()}});
@@ -1241,7 +1241,7 @@ function remoteDB(URL,KEY){
       dsubs.forEach((s,p)=>{if(s.size)req.docs[p]=docs.get(p)?.seq||0});
       csubs.forEach((s,c)=>{if(!s.size)return;const x=cols.get(c);req.cols[c]={since:x?.since||0,o:x?.o||null,lim:x?.lim||1000}});
       const role=H();const res=await rpc('aura_poll',{req,h:role});fails=0;
-      const rl=res.role||null;if(lastRole!==undefined&&rl!==lastRole){docs.clear();cols.clear();lastRole=rl;busy=false;return poll()}lastRole=rl;
+      const rl=res.role||null;if(role&&!rl&&H()===role){try{localStorage.removeItem('aura-h')}catch(e){}dispatchEvent(new Event('aura-auth-lost'))}if(lastRole!==undefined&&rl!==lastRole){docs.clear();cols.clear();lastRole=rl;busy=false;return poll()}lastRole=rl;
       const chP=[],chC=[];
       for(const [p,e] of Object.entries(res.docs||{})){docs.set(p,{data:e.deleted?null:e.data,seq:e.seq});chP.push(p)}
       for(const p of Object.keys(req.docs))if(!docs.has(p)){docs.set(p,{data:null,seq:0});chP.push(p)}
@@ -1444,6 +1444,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.sec)cartaOpen[d.dataset.sec]=d.open;if(d.dataset?.kit){kitOpen[d.dataset.kit]=d.open;try{localStorage.setItem('aura-kit',JSON.stringify(kitOpen))}catch(x){}}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='stkey'){e.preventDefault();staffLogin();return}if(e.key==='Escape'){if(staff){staff=null;renderStaff()}else if(sheet){sheet=null;renderSheet()}else closeDrawer()}});
+addEventListener('aura-auth-lost',()=>{if(role){logout();toast('La clave cambió: ingresá de nuevo con la clave nueva')}});
 addEventListener('popstate',()=>{if(sheet){sheet=null;renderSheet()}else if(view()==='cliente'&&scr!=='home'){scr='home';q='';render();scrollTo(0,0)}});
 addEventListener('hashchange',()=>{render();if(location.hash==='#personal'&&!staff){staff={r:role&&role!=='admin'?role:'cocina',err:''};renderStaff()}});
 if(location.hash==='#personal'){staff={r:'cocina',err:''};setTimeout(renderStaff,300)}
