@@ -787,14 +787,25 @@ function renderCart(){
    ${err?`<p class="err">${esc(err)}</p>`:''}
    <button class="btn" style="min-height:54px;font-size:18px" data-a="send" ${!t.lines.length||busy?'disabled':''}>${busy?'Enviando…':'Confirmar pedido · '+money(t.total)}</button></div>`;
 }
+let cpSyncing=false;
+async function syncMyCoupons(){if(!db||cpSyncing||!myCoupons.length&&!coupon)return;cpSyncing=true;
+  try{const codes=[...new Set([...myCoupons.map(c=>c.code),...(coupon?[coupon.code]:[])])],bad=new Set();
+    await Promise.all(codes.map(async code=>{try{const s=await db.doc('coupons/'+code).get();const d=s.exists?s.data():null;
+      if(!d||d.active===false||(d.single!==false&&d.used)||(d.expires&&d.expires<todayKey()))bad.add(code);
+      else{const c=myCoupons.find(x=>x.code===code);if(c){const l=d.type==='monto'?money(d.value):d.type==='regalo'?'Regalo':num(d.value??d.pct)+'%';if(c.label!==l)c.label=l}}}catch(e){}}));
+    const before=myCoupons.length;myCoupons=myCoupons.filter(c=>!bad.has(c.code));
+    let ch=myCoupons.length!==before;if(coupon&&bad.has(coupon.code)){toast('El cupón '+coupon.code+' ya no está disponible');coupon=null;ch=true}
+    keepCoupons();if(ch){if($('#drawer')?.classList.contains('open'))renderCart();renderBar();if(view()==='cliente'&&!$('#drawer')?.classList.contains('open'))render()}}
+  finally{cpSyncing=false}}
 async function applyCoupon(code){
   code=String(code||'').trim().toUpperCase();cErr='';
   if(!/^[A-Z0-9]{4,20}$/.test(code)){cErr='Ese código no es válido.';renderCart();return}
   if(!db){cErr='Sin conexión con la base: no se pueden validar cupones.';renderCart();return}
   try{const s=await db.doc('coupons/'+code).get();const d=s.exists?s.data():null;
-    if(!d||d.active===false)cErr='El cupón no existe o está desactivado.';
+    if(!d||d.active===false){cErr='El cupón no existe o está desactivado.';if(myCoupons.some(c=>c.code===code)){myCoupons=myCoupons.filter(c=>c.code!==code);keepCoupons()}}
     else if(d.single!==false&&d.used)cErr='Ese cupón ya se usó.';
     else if(d.expires&&d.expires<todayKey())cErr='Ese cupón está vencido.';
+    if(cErr&&/se usó|vencido/.test(cErr)&&myCoupons.some(c=>c.code===code)){myCoupons=myCoupons.filter(c=>c.code!==code);keepCoupons()}
     else if(d.forPhone&&!form.phone.trim())cErr='Este cupón es personal: completá primero tu teléfono.';
     else if(d.forPhone&&waNum(form.phone)!==d.forPhone)cErr='Este cupón es personal y no corresponde a este teléfono.';
     else if(d.type==='regalo'&&!prod(d.value))cErr='El producto de regalo ya no está en la carta.';
@@ -1305,7 +1316,7 @@ document.addEventListener('click',e=>{
   else if(a==='sclose'){sheet=null;renderSheet()}
   else if(a==='sq'){sheet.qty=Math.min(30,Math.max(1,sheet.qty+Number(d)));renderSheet()}
   else if(a==='sadd'){addProd(sheet.pid,{...sheet.opts},sheet.qty);sheet=null;renderSheet()}
-  else if(a==='open')openDrawer();else if(a==='close')closeDrawer();
+  else if(a==='open'){openDrawer();syncMyCoupons()}else if(a==='close')closeDrawer();
   else if(a==='qty'){const l=cart.find(x=>x.key===v);if(l){l.qty=Math.min(30,l.qty+Number(d));cart=cart.filter(x=>x.qty>0)}renderCart()}
   else if(a==='sug'){const p=prod(v);if(p)addProd(v,defaults(p),Number(d)||1)}
   else if(a==='mode'){mode=v;renderCart()}else if(a==='pay'){pay=v;renderCart()}
@@ -1389,6 +1400,7 @@ render();
   db.collection('rewards').onSnapshot(s=>{rewards={};s.docs.forEach(x=>rewards[x.id]=x.data());if(view()==='admin')render()},()=>{});
   db.doc('menu/fidelidad').onSnapshot(s=>{fidDoc=s.exists?s.data():null;if(view()==='admin'&&admTab==='clientes')render()},()=>{});
   if(role==='admin'||role==='cajero')loadHist();
+  setTimeout(syncMyCoupons,1500);setInterval(syncMyCoupons,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncMyCoupons()});
   try{const u=JSON.parse(localStorage.getItem('aura-ultimo')||'null');if(u&&Date.now()-u.at<12*3600e3)trackOrder(u.id)}catch(e){}
   db.doc('menu/access').onSnapshot(s=>{access=s.exists?s.data():null;if((view()==='admin'&&admTab==='accesos')||role==='cajero')render()},()=>{});
   let first=true,prevReady=new Set();
