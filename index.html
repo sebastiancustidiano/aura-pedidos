@@ -334,6 +334,15 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.regban{display:flex;align-items:center;gap:12px;width:100%;max-width:520px;margin:2px auto 8px;border:0;border-radius:18px;padding:12px 14px;background:linear-gradient(135deg,#391e0d,#6b3a14);color:#fff;text-align:left;box-shadow:0 8px 20px #391e0d44;border:2px solid #f5b400}
+.regban b{display:block;font-size:19px;color:#ffd54a}.regban small{font-size:15px;opacity:.95}.regban>span:nth-child(2){flex:1}
+.rgi{flex:none;width:44px;height:44px;border-radius:50%;background:#f5b400;color:#391e0d;font-size:24px;display:grid;place-items:center}.rga{font-size:26px;color:#ffd54a}
+.hi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:520px;margin:2px auto 8px;background:#ffffffcc;color:#391e0d;border-radius:14px;padding:10px 12px;font-size:16px}
+.hi button{flex:none;border:0;background:#391e0d;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
+.me{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.mei{flex:none;width:46px;height:46px;border-radius:50%;background:#f5b400;color:#391e0d;font-weight:900;font-size:22px;display:grid;place-items:center}
+.med{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.med b{font-size:18px}.med span{font-size:15px;color:var(--mute);overflow-wrap:anywhere}.med span b{font-size:15px;color:var(--ink)}
+.regok{width:64px;height:64px;border-radius:50%;background:#1f9d55;color:#fff;font-size:36px;font-weight:900;display:grid;place-items:center;margin:4px auto 8px}
 .mpay{border-radius:18px;padding:14px;background:#009ee3;color:#fff;display:flex;flex-direction:column;gap:10px}
 .mph{font-size:20px;font-weight:800}.mph2{font-size:14px;opacity:.95}
 .alias2{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;color:#1c1410;border-radius:12px;padding:10px 12px}
@@ -523,6 +532,9 @@ const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d=d.s
 const waLink=(p,m)=>'https://wa.me/'+waNum(p)+'?text='+encodeURIComponent(m);
 let db=null,canAdmin=true,cat=null,orders=[],draft=null,dirty=false,saving=false,saveMsg='';
 let cart=[],filter='Todos',q='',sheet=null,mode='',pay='Efectivo',coupon=null,cErr='',err='',busy=false,lastOrder=null,loadMsg='Cargando la carta…';
+let prof=null;try{prof=JSON.parse(localStorage.getItem('aura-cliente')||'null')}catch(e){}
+let reg=null,editProf=false;
+const saveProf=p=>{prof=p;try{localStorage.setItem('aura-cliente',JSON.stringify(p))}catch(e){}};
 const form={name:'',phone:'',address:'',notes:'',maps:'',geo:null,cambio:'',addrAuto:false,transferi:false,comprob:''};
 async function revGeo(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es&zoom=18&addressdetails=1`,{headers:{Accept:'application/json'}});if(!r.ok)return '';const j=await r.json(),a=j.address||{};const calle=a.road||a.pedestrian||a.residential||a.footway||'',nro=a.house_number||'',barrio=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return [calle&&(calle+(nro?' '+nro:'')),barrio].filter(Boolean).join(', ').slice(0,120)}catch(e){return ''}}let geoMsg='';
 let myCoupons=[];try{myCoupons=JSON.parse(localStorage.getItem('aura-cupones')||'[]')}catch(e){}
@@ -596,6 +608,7 @@ function renderHome(){
   const lab=c=>({Hamburguesas:'Burgers','Sándwiches':'Sándwich'})[c]||c;
   const circ=(c,x,y,mid)=>`<button class="cc ${mid?'mid':''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-a="scr" data-v="${esc(c)}" aria-label="${esc(c)}">${c==='Promos'&&!imgMap[catKey('Promos')]?'<svg viewBox="0 0 100 100" class="promo" aria-hidden="true"><rect width="100" height="100" fill="#f5b400"/><g transform="rotate(-22 50 50)"><path d="M22 34h44l18 16-18 16H22z" fill="#d9231d"/><circle cx="72" cy="50" r="4" fill="#ffd54a"/><text x="44" y="61" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="30" fill="#fff">%</text></g></svg>':catImg(c)?`<img src="${catImg(c)}" alt="">`:''}<span>${esc(lab(c))}</span></button>`;
   return `<div class="wrap home">
+   ${prof?`<div class="hi"><span>¡Hola, <b>${esc(prof.name.split(' ')[0])}</b>! Tus datos de entrega ya están guardados.</span><button data-a="regopen">Mis datos</button></div>`:`<button class="regban" data-a="regopen"><span class="rgi">★</span><span><b>Registrate, es gratis</b><small>Guardá tus datos y pedí en dos toques</small></span><span class="rga">→</span></button>`}
    <span class="leaf" style="left:-2%;top:120px;width:54px;transform:rotate(-30deg)"><svg viewBox="0 0 40 40"><path d="M6 34C6 16 18 6 36 4C34 22 24 34 6 34Z" fill="#6cb33f"/><path d="M6 34L30 10" stroke="#3f7f22" stroke-width="2"/></svg></span><span class="leaf o" style="right:0;top:60px;width:70px"><svg viewBox="0 0 40 40"><path d="M6 34C6 16 18 6 36 4C34 22 24 34 6 34Z" fill="none" stroke="#b07a1a" stroke-width="1.6"/><path d="M6 34L30 10" stroke="#b07a1a" stroke-width="1.4"/></svg></span><span class="leaf o" style="left:0;top:560px;width:60px;transform:rotate(40deg)"><svg viewBox="0 0 40 40"><path d="M6 34C6 16 18 6 36 4C34 22 24 34 6 34Z" fill="none" stroke="#b07a1a" stroke-width="1.6"/><path d="M6 34L30 10" stroke="#b07a1a" stroke-width="1.4"/></svg></span>
    <div class="orbit">${has('Shawarma')?'<svg class="spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 26l8-6M18 14l2-10M28 16l6-8" stroke="#f5b400" stroke-width="4" stroke-linecap="round"/></svg>'+circ('Shawarma',50,50,true):''}${ring.map((c,i)=>{const a=(-90+i*360/ring.length)*Math.PI/180;return circ(c,50+37*Math.cos(a),50+37*Math.sin(a))}).join('')}</div>
    ${rest.length?`<div class="more">${rest.map(c=>`<button data-a="scr" data-v="${esc(c)}">${ICON[c]||''}${esc(c)}</button>`).join('')}</div>`:''}
@@ -619,6 +632,21 @@ function renderBar(){
   const b=$('#bar');if(!cat||view()!=='cliente'){b.hidden=true;return}
   const t=totals();b.hidden=!t.count&&!lastOrder;
   $('#barBtn').innerHTML=lastOrder&&!t.count?`<span class="bl"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></span>Mi pedido #${esc(lastOrder.num)}</span><span class="tt">Enviado ✓</span>`:`<span class="bl"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span class="ct">${t.count}</span></span>Ver mi pedido</span><span class="tt money">${money(t.total)}</span>`;
+}
+function renderReg(){
+  const w=$('#modal');if(!reg){w.innerHTML='';return}
+  if(reg.done){w.innerHTML=`<div class="shade" data-a="regclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Registro"><div class="regok">✓</div><h3 style="text-align:center">¡Listo, ${esc(prof.name.split(' ')[0])}! Ya sos cliente de Aura</h3><p class="mute" style="text-align:center;margin:6px 0 14px">La próxima vez tus datos ya van a estar cargados.</p>
+    ${typeof window.auraInstall==='function'&&!matchMedia('(display-mode: standalone)').matches?'<button class="btn" style="width:100%;min-height:56px;font-size:18px" data-a="reginst">Descargá la app en tu celular</button>':''}
+    <button class="btn ghost" style="width:100%;margin-top:8px" data-a="regclose">Ver la carta</button></div>`;return}
+  w.innerHTML=`<div class="shade" data-a="regclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrate"><h3>${prof?'Mis datos':'Registrate, es gratis'}</h3><p class="mute" style="margin:2px 0 12px">Los usamos solo para tus pedidos.</p>
+   <label class="f">Nombre<input data-reg="name" autocomplete="name" value="${esc(reg.name)}"></label>
+   <label class="f" style="margin-top:10px">Teléfono (WhatsApp)<input data-reg="phone" type="tel" autocomplete="tel" placeholder="Con característica, sin 0 ni 15: 3794123456" value="${esc(reg.phone)}"></label>
+   <label class="f" style="margin-top:10px">Dirección de entrega${reg.addrAuto?' <span class="auto-l">sugerida por tu ubicación · confirmala</span>':''}<input data-reg="address" class="${reg.addrAuto?'auto':''}" autocomplete="street-address" placeholder="Calle, número, piso o referencia" value="${esc(reg.address)}"></label>
+   ${reg.addrAuto?'<button class="btn" style="width:100%;margin-top:8px" data-a="regaddrok">Sí, la dirección es correcta</button>':''}
+   ${canGeo()?`<button class="btn ghost" style="width:100%;margin-top:8px" data-a="reggeo"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>${reg.geo?'Ubicación guardada ✓ · volver a tomar':'Usar mi ubicación actual'}</span></button>`:''}
+   ${reg.msg?`<p class="${reg.err?'err':'mute'}" style="margin:8px 0 0;font-size:15px">${esc(reg.msg)}</p>`:''}
+   <button class="btn" style="width:100%;min-height:56px;font-size:18px;margin-top:14px" data-a="regsave">${prof?'Guardar mis datos':'Registrarme'}</button>
+   ${prof?'<button class="btn ghost" style="width:100%;margin-top:8px" data-a="regout">Borrar mis datos de este celular</button>':''}</div>`;
 }
 function renderSheet(){
   const w=$('#sheetWrap');if(!sheet){w.innerHTML='';return}
@@ -670,6 +698,7 @@ function renderCart(){
      <button class="btn" data-a="sug" data-v="${esc(t.suggest.pid)}" data-d="${t.suggest.need}">Agregar ${esc(prod(t.suggest.pid).name)} y ahorrar ${money(t.suggest.save)}</button></div>`:''}
    ${goalsHtml(t)}
    ${t.lines.length?`<div class="hrec"><b>¿Cómo lo recibís?</b><span class="mute">Delivery ${money(s.fee)} · Retiro sin costo</span></div>`:''}<div class="seg" role="group" aria-label="Entrega"><button data-a="mode" data-v="delivery" aria-pressed="${mode==='delivery'}">Delivery</button><button data-a="mode" data-v="retiro" aria-pressed="${mode==='retiro'}">Retiro en el local</button></div>
+   ${prof&&!editProf?`<div class="me"><div class="mei">${esc((prof.name||'?').trim()[0]||'?').toUpperCase()}</div><div class="med"><b>${esc(prof.name)}</b><span>${esc(prof.phone)}</span>${mode==='delivery'?`<span>Entregamos en: <b>${esc(form.address||prof.address||'—')}</b>${form.geo?' · con ubicación GPS':''}</span>`:''}</div><button class="btn ghost sm" data-a="editme">Cambiar</button></div>`:`
    <label class="f">Nombre<input data-form="name" autocomplete="name" value="${esc(form.name)}"></label>
    <label class="f">Teléfono<input data-form="phone" type="tel" autocomplete="tel" placeholder="Con característica, sin 0 ni 15: 3794123456" value="${esc(form.phone)}"></label>
    ${mode==='delivery'?`<label class="f">Dirección y referencia${form.addrAuto?' <span class="auto-l">sugerida por tu ubicación · confirmala</span>':''}<input data-form="address" class="${form.addrAuto?'auto':''}" autocomplete="street-address" value="${esc(form.address)}"></label>${form.addrAuto?'<button class="btn" style="width:100%" data-a="addrok">Sí, la dirección es correcta</button>':''}`:''}
@@ -677,6 +706,7 @@ function renderCart(){
      ${form.geo?`<p style="margin:8px 0 0">Ubicación guardada ✓ <button class="btn ghost sm" data-a="geoclr">Quitar</button></p>`:canGeo()?`<button class="btn ghost" style="width:100%;margin-top:8px" data-a="geo"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>Compartir mi ubicación actual</span></button>`:`<a class="btn ghost" style="width:100%;margin-top:8px" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>Abrir Google Maps</span></a><p class="mute" style="margin:6px 0 0;font-size:14px">En Maps tocá tu punto azul → Compartir → Copiar, volvé y pegalo abajo.</p>`}
      <label class="f" style="margin-top:8px">O pegá el link de Google Maps<input data-form="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…" value="${esc(form.maps)}"></label>
      ${geoMsg?`<p class="${form.geo||/^Buscando/.test(geoMsg)?'mute':'err'}" style="margin:6px 0 0;font-size:14px">${esc(geoMsg)}</p>`:''}</div>`:''}
+   `}
    <label class="f">Aclaraciones para la cocina<textarea data-form="notes" maxlength="200" rows="2" placeholder="Sin cebolla, bien cocido…">${esc(form.notes)}</textarea></label>
    <div><b style="font-size:14px">Forma de pago</b><div class="pays" role="group" aria-label="Forma de pago" style="margin-top:4px">${PAYS.map(p=>`<div class="seg" style="grid-template-columns:1fr"><button data-a="pay" data-v="${p}" aria-pressed="${pay===p}">${p}</button></div>`).join('')}</div></div>
    ${pay==='Efectivo'?`<label class="f">¿Con cuánto vas a pagar? <span class="mute" style="font-weight:500">(opcional, para llevarte el cambio)</span><input data-form="cambio" type="number" inputmode="numeric" min="0" step="1000" placeholder="Ej. 20000" value="${esc(form.cambio)}"></label>`:''}
@@ -1083,7 +1113,7 @@ function render(){
   if(v==='cliente'){app.innerHTML=renderCliente();renderGrid()}else if(v==='admin')app.innerHTML=renderAdmin();else if(v==='reparto')app.innerHTML=renderReparto();else if(v==='cajero')app.innerHTML=renderCajero();else app.innerHTML=renderCocina();
   if(v!=='cliente')closeDrawer();scrollTo(0,y);renderBar();updArq();
 }
-const openDrawer=()=>{renderCart();$('#drawer').classList.add('open');$('#shade').hidden=false};
+const openDrawer=()=>{if(prof){if(!form.name)form.name=prof.name||'';if(!form.phone)form.phone=prof.phone||'';if(!form.address&&!editProf){form.address=prof.address||'';form.geo=prof.geo||null}}renderCart();$('#drawer').classList.add('open');$('#shade').hidden=false};
 const closeDrawer=()=>{$('#drawer').classList.remove('open');$('#shade').hidden=true};
 
 document.addEventListener('click',e=>{
@@ -1102,6 +1132,18 @@ document.addEventListener('click',e=>{
   else if(a==='transferpost'){const o=lastOrder;if(!o||!o.id||!db)return;const c=!!form.comprob;db.doc('orders/'+o.id).update({cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:'Cliente'},transferAviso:Date.now(),comprob:c}).then(async()=>{if(c){try{await db.doc('comprob/'+o.id).set({data:form.comprob,at:Date.now()})}catch(e){}}form.comprob='';o.transferAviso=Date.now();renderCart();toast('¡Listo! Avisamos que transferiste')},()=>toast('No se pudo avisar. Probá de nuevo.'))}
   else if(a==='vercomp'){db?.doc('comprob/'+v).get().then(s=>{const d=s.exists?s.data()?.data:'';const m=$('#modal');if(!okImg(d)){toast('No hay comprobante adjunto');return}m.innerHTML=`<div class="shade" data-a="compclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Comprobante"><h3>Comprobante</h3><img src="${d}" alt="Comprobante de transferencia" style="width:100%;border-radius:12px;margin-top:8px"><button class="btn" style="width:100%;margin-top:10px" data-a="compclose">Cerrar</button></div>`})}
   else if(a==='compclose'){$('#modal').innerHTML=''}
+  else if(a==='regopen'){reg={name:prof?.name||'',phone:prof?.phone||'',address:prof?.address||'',geo:prof?.geo||null,addrAuto:false,msg:''};renderReg()}
+  else if(a==='regclose'){reg=null;renderReg()}
+  else if(a==='regaddrok'){reg.addrAuto=false;renderReg()}
+  else if(a==='reggeo'){reg.msg='Buscando tu ubicación…';reg.err=false;renderReg();navigator.geolocation.getCurrentPosition(async p=>{reg.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)};reg.msg='Ubicación guardada. Buscando la calle…';renderReg();const ad=await revGeo(reg.geo.lat,reg.geo.lng);if(ad&&(!reg.address.trim()||reg.addrAuto)){reg.address=ad;reg.addrAuto=true;reg.msg='Revisá la dirección y agregá número, piso o referencia.'}else reg.msg=ad?'Ubicación guardada.':'Ubicación guardada. Escribí la calle a mano.';renderReg()},e=>{reg.err=true;reg.msg=e&&e.code===1?'Bloqueaste el permiso de ubicación. Podés escribir la dirección a mano.':'No pudimos obtener tu ubicación. Escribí la dirección a mano.';renderReg()},{enableHighAccuracy:true,timeout:12000})}
+  else if(a==='regsave'){reg.err=true;if(!reg.name.trim()){reg.msg='Escribí tu nombre.';renderReg();return}if(waNum(reg.phone).length<12){reg.msg='Revisá el teléfono: característica y número, sin 0 ni 15.';renderReg();return}if(!reg.address.trim()){reg.msg='Escribí la dirección de entrega.';renderReg();return}if(reg.addrAuto){reg.msg='Confirmá la dirección sugerida o corregila.';renderReg();return}
+    const first=!prof;saveProf({name:reg.name.trim().slice(0,40),phone:reg.phone.trim(),address:reg.address.trim().slice(0,120),geo:reg.geo||null,at:Date.now()});
+    form.name=prof.name;form.phone=prof.phone;form.address=prof.address;form.geo=prof.geo;editProf=false;
+    db?.doc('clientes/'+waNum(prof.phone)).set({name:prof.name,phone:prof.phone,address:prof.address,geo:prof.geo,registrado:Date.now()}).catch(()=>{});
+    if(first){reg={done:true};renderReg()}else{reg=null;renderReg();toast('Datos guardados')}render()}
+  else if(a==='regout'){try{localStorage.removeItem('aura-cliente')}catch(e){}prof=null;reg=null;renderReg();render();toast('Datos borrados de este celular')}
+  else if(a==='reginst'){reg=null;renderReg();window.auraInstall?.()}
+  else if(a==='editme'){editProf=true;renderCart()}
   else if(a==='addrok'){form.addrAuto=false;renderCart()}
   else if(a==='geoclr'){form.geo=null;geoMsg='';renderCart()}
   else if(a==='salgo'){db?.doc('orders/'+v).update({status:'encamino',at_encamino:Date.now(),avisado:true,rider:rider||''}).catch(()=>toast('No se pudo actualizar'))}
@@ -1169,6 +1211,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   const t=e.target,ds=t.dataset;
   if(t.id==='q'){const was=scr==='home'&&!q.trim();q=t.value;const now=scr==='home'&&!q.trim();if(was!==now){render();const i=$('#q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}else renderGrid();return}
+  if(ds.reg&&reg){reg[ds.reg]=t.value;if(ds.reg==='address'&&reg.addrAuto){reg.addrAuto=false;t.classList.remove('auto')}return}
   if(ds.form){form[ds.form]=t.value;if(ds.form==='address'&&form.addrAuto){form.addrAuto=false;t.classList.remove('auto')}return}
   if(t.dataset.rider!==undefined){rider=t.value.slice(0,30);try{localStorage.setItem('aura-moto',rider)}catch(e){}return}
   if(ds.cj){if(ds.cj==='fondo')openFondo=t.value;else if(ds.cj==='obs')arqObs=t.value;else{movDraft[ds.cj]=t.value;if(ds.cj==='motivo')render()}return}
@@ -1257,6 +1300,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;try{localStor
 if(force){try{localStorage.removeItem(K);localStorage.removeItem('aura-installed')}catch(x){}}
 if(ios){document.getElementById('instTxt').textContent='Tocá Compartir y después “Agregar a inicio”.';document.getElementById('instGo').hidden=true;show()}
 document.getElementById('instGo').onclick=async()=>{if(!ev)return;box.hidden=true;ev.prompt();try{const r=await ev.userChoice;if(r.outcome!=='accepted')localStorage.setItem(K,Date.now())}catch(e){}ev=null};
+window.auraInstall=async()=>{if(ev){const e2=ev;ev=null;box.hidden=true;e2.prompt();try{const r=await e2.userChoice;if(r.outcome==='accepted')localStorage.setItem('aura-installed','1')}catch(x){}}else{document.getElementById('instTxt').textContent=ios?'Tocá Compartir y después “Agregar a inicio”.':'Abrí el menú ⋮ de Chrome y tocá “Instalar app” o “Agregar a pantalla principal”.';document.getElementById('instGo').hidden=true;box.hidden=false}};
 document.getElementById('instX').onclick=()=>{box.hidden=true;try{localStorage.setItem(K,Date.now())}catch(e){}};
 addEventListener('appinstalled',()=>{box.hidden=true;try{localStorage.setItem('aura-installed','1')}catch(e){}});
 }</script>
