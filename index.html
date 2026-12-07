@@ -906,7 +906,7 @@ async function createReward(key){
     rwDone[key]={code,label,exp,phone:c.phone,name:c.name};rwOpen=null}catch(err){rwMsg='No se pudo crear el premio.'}
   render();
 }
-function lateBanner(){const l=lateOrders();if(!l.length)return '';return `<div class="alert" role="alert"><span>${l.length} ${l.length===1?'pedido demorado':'pedidos demorados'} (más de ${lateMin()} min): ${l.map(o=>'#'+esc(o.num)).join(', ')}</span>${role==='admin'||role==='cajero'?'<button data-a="gocurso">Ver</button>':''}</div>`}
+function lateBanner(){const l=lateOrders().filter(o=>view()!=='cocina'||kitVis(o));if(!l.length)return '';return `<div class="alert" role="alert"><span>${l.length} ${l.length===1?'pedido demorado':'pedidos demorados'} (más de ${lateMin()} min): ${l.map(o=>'#'+esc(o.num)).join(', ')}</span>${role==='admin'||role==='cajero'?'<button data-a="gocurso">Ver</button>':''}</div>`}
 function acts(o,adm){
   const s=cat.settings||{},id=esc(o.id),k=o.status;
   if(cancelAsk===o.id)return `<button class="btn" style="background:var(--red);color:#fff" data-a="st" data-v="${id}" data-d="cancelado">Sí, cancelar</button><button class="btn ghost" data-a="nocancel">No</button>`;
@@ -920,11 +920,12 @@ function acts(o,adm){
   if(k==='encamino')return `<span class="mute" style="font-size:14px">En camino${o.rider?' con '+esc(o.rider):''} desde las ${hora(o.at_encamino)}</span>`+(role==='admin'?`<button class="btn ghost" data-a="st" data-v="${id}" data-d="entregado">Entregado</button>`:'')+admCancel;
   return `<span class="mute" style="font-size:14px">${o.mode==='delivery'?'Entregado':'Retirado'} ${hora(o.at_entregado)}${o.avisado?' · cliente avisado':''}</span>`;
 }
+const kitVis=o=>!(o.status==='nuevo'&&!o.confirmado);
 let kitOpen={nuevo:true,prep:true,listo:false};try{kitOpen={...kitOpen,...JSON.parse(localStorage.getItem('aura-kit')||'{}')}}catch(e){}
 function renderCocina(){
   const now=Date.now(),L=lateMin(),KST=[['nuevo','Nuevos'],['prep','En preparación'],['listo','Listos para salir']];
   return `<div class="wrap">${lateBanner()}<div class="kds k3">${KST.map(([k,lab])=>{
-    const os=orders.filter(o=>o.status===k).sort((a,b)=>a.createdAt-b.createdAt),mm=o=>Math.floor((now-num(o.createdAt))/60000);
+    const os=orders.filter(o=>o.status===k&&kitVis(o)).sort((a,b)=>a.createdAt-b.createdAt),mm=o=>Math.floor((now-num(o.createdAt))/60000);
     return `<details class="kcol" data-kit="${k}" ${kitOpen[k]?'open':''}><summary><span class="kt">${lab}</span><span class="kn ${os.length?'':'z'}">${os.length}</span>
       <span class="kchips">${os.map(o=>`<span class="kc ${mm(o)>=L?'late':''}">#${esc(o.num)} · ${mm(o)<1?'recién':mm(o)+' min'}</span>`).join('')||'<span class="mute" style="font-size:15px">Sin pendientes</span>'}</span></summary>
      <div class="kbody">${os.map(o=>{const m=mm(o);
@@ -1425,8 +1426,8 @@ render();
   db.doc('menu/access').onSnapshot(s=>{access=s.exists?s.data():null;if((view()==='admin'&&admTab==='accesos')||role==='cajero')render()},()=>{});
   let first=true,prevReady=new Set();
   db.collection('orders').orderBy('createdAt','desc').limit(400).onSnapshot(s=>{
-    const prev=new Set(orders.map(o=>o.id));const raw=s.docs.map(x=>({id:x.id,...x.data()}));if(histLoaded)raw.forEach(o=>hist[o.id]=o);orders=raw.filter(o=>!o.archivado);
-    if(!first&&view()==='cocina'&&orders.some(o=>!prev.has(o.id)))toast('¡Entró un pedido nuevo!');first=false;
+    const prev=new Set(orders.map(o=>o.id)),prevKit=new Set(orders.filter(kitVis).map(o=>o.id));const raw=s.docs.map(x=>({id:x.id,...x.data()}));if(histLoaded)raw.forEach(o=>hist[o.id]=o);orders=raw.filter(o=>!o.archivado);
+    if(!first&&view()==='cocina'&&orders.some(o=>kitVis(o)&&o.status==='nuevo'&&!prevKit.has(o.id))){toast('¡Entró un pedido nuevo!');ding()}if(!first&&(view()==='admin'||view()==='cajero')&&orders.some(o=>!prev.has(o.id)&&o.status==='nuevo')){toast('Pedido nuevo: confirmalo para que pase a cocina');ding()}first=false;
     const rd=orders.filter(o=>o.mode==='delivery'&&o.status==='listo').map(o=>o.id);if(view()==='reparto'&&rd.some(id=>!prevReady.has(id)))toast('Hay un pedido listo para salir');prevReady=new Set(rd);
     const vr=orders.filter(o=>o.cobro?.estado==='verificar').map(o=>o.id);if(verInit&&view()==='admin'&&vr.some(id=>!prevVer.has(id)))toast('Nueva transferencia de Mercado Pago para confirmar');prevVer=new Set(vr);
     const dl=orders.filter(o=>o.status==='entregado'&&o.deliveredBy);if(verInit&&view()==='admin')dl.filter(o=>!prevDel.has(o.id)).forEach(o=>toast('Pedido #'+o.num+' entregado por '+o.deliveredBy));prevDel=new Set(dl.map(o=>o.id));verInit=true;
