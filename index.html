@@ -344,7 +344,7 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 .cli.wait{color:var(--mute)}.cli.ok{border-color:var(--gold);box-shadow:0 0 18px #f3c86722;display:flex;flex-direction:column;gap:8px}
 .clih{font-size:17px}.clitag{background:var(--gold);color:#1a1206;border-radius:8px;padding:2px 8px;font-weight:800;font-size:14px}
 .clis{font-weight:800}.clicp{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3c86714;border:1px dashed var(--gold);border-radius:12px;padding:8px 10px}
-.clicp div{display:flex;flex-direction:column}.clicp span{font-size:13px;color:var(--mute)}.clicp em{font-style:normal;font-weight:800;color:#1f9d55}
+.clicp div{display:flex;flex-direction:column}.clicp:has(.cpnext){opacity:.7}.cpnext{align-items:flex-end;gap:2px}.cpnext small{font-size:13px;color:var(--mute)}.cpone{font-size:14px;color:var(--mute);margin-top:-4px}.clicp span{font-size:13px;color:var(--mute)}.clicp em{font-style:normal;font-weight:800;color:#1f9d55}
 
 .cgate{margin-top:8px;border-radius:12px;padding:8px 10px;font-size:15px;font-weight:700;background:var(--line);color:var(--ink)}
 .cgate.ok{background:#1f9d55;color:#fff}.cgate.no{background:var(--red);color:#fff}
@@ -825,11 +825,11 @@ function cliHtml(){const k=p10(form.phone);if(k.length<10)return '';
   const i=cliInfo;if(!i||cliKey!==k)return '';
   const cl=i.count>=3?'Cliente habitual':i.count?(role?'Ya es cliente':'Ya sos cliente'):'';
   const lb=c=>c.type==='monto'?money(c.value)+' de descuento':c.type==='regalo'?'Regalo: '+(prod(c.value)?.name||'producto'):num(c.value)+'% de descuento';
-  const cps=(i.coupons||[]).map(c=>`<div class="clicp"><div><b>${esc(lb(c))}</b><span>${esc(c.code)}${c.expires?' · vence '+esc(c.expires.split('-').reverse().join('/')):''}${c.origin?' · '+esc(c.origin):''}</span></div>${coupon?.code===c.code?'<em>Aplicado ✓</em>':`<button class="btn sm" data-a="cpq" data-v="${esc(c.code)}">Aplicar</button>`}</div>`).join('');
+  const cps=(i.coupons||[]).map(c=>`<div class="clicp"><div><b>${esc(lb(c))}</b><span>${esc(c.code)}${c.expires?' · vence '+esc(c.expires.split('-').reverse().join('/')):''}${c.origin?' · '+esc(c.origin):''}</span></div>${coupon?.code===c.code?'<em>Aplicado ✓</em>':coupon?`<div class="cpnext"><small>Para otra compra</small><button class="lnk" data-a="cpq" data-v="${esc(c.code)}">Usar este</button></div>`:`<button class="btn sm" data-a="cpq" data-v="${esc(c.code)}">Aplicar</button>`}</div>`).join('');
   if(!i.count&&!cps)return '<div class="cli">Cliente nuevo · ¡bienvenido!</div>';
   return `<div class="cli ok">${i.count?`<div class="clih">👋 ${i.name?'¡Hola, <b>'+esc(i.name)+'</b>! ':''}<span class="clitag">${cl}</span> · ${i.count} ${i.count===1?'pedido':'pedidos'}</div>`:''}
     ${cliInvite(i)}
-    ${cps?`<div class="clis">${(role?'Tiene ':'Tenés ')+(i.coupons.length===1?'1 cupón sin usar':i.coupons.length+' cupones sin usar')}</div>${cps}`:`<div class="clis mute">${role?'No tiene':'No tenés'} cupones pendientes.</div>`}</div>`}
+    ${cps?`<div class="clis">${(role?'Tiene ':'Tenés ')+(i.coupons.length===1?'1 cupón sin usar':i.coupons.length+' cupones sin usar')}</div>${i.coupons.length>1?`<div class="cpone">Se usa <b>1 cupón por pedido</b>. ${role?'Los demás le quedan':'Los demás te quedan'} guardados para las próximas compras.</div>`:''}${cps}`:`<div class="clis mute">${role?'No tiene':'No tenés'} cupones pendientes.</div>`}</div>`}
 function cliInvite(i){if(!i.count)return '';
   const inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||(()=>{try{return localStorage.getItem('aura-installed')==='1'}catch(e){return false}})();
   if(!role){if(prof&&inApp)return '';
@@ -874,8 +874,8 @@ async function applyCoupon(code){
     else if(d.single!==false&&d.used)cErr='Ese cupón ya se usó.';
     else if(d.expires&&d.expires<todayKey())cErr='Ese cupón está vencido.';
     if(cErr&&/se usó|vencido/.test(cErr)&&myCoupons.some(c=>c.code===code)){myCoupons=myCoupons.filter(c=>c.code!==code);keepCoupons()}
-    else if(d.forPhone&&!form.phone.trim())cErr='Este cupón es personal: completá primero tu teléfono.';
-    else if(d.forPhone&&waNum(form.phone)!==d.forPhone)cErr='Este cupón es personal y no corresponde a este teléfono.';
+    else if((d.forPhone||d.ownerPhone)&&!form.phone.trim())cErr='Este cupón es personal: completá primero el teléfono.';
+    else if((d.forPhone||d.ownerPhone)&&p10(form.phone)!==p10(d.forPhone||d.ownerPhone))cErr='Este cupón es personal y no corresponde a este teléfono.';
     else if(d.type==='regalo'&&!prod(d.value))cErr='El producto de regalo ya no está en la carta.';
     coupon=cErr?null:{code,type:['monto','regalo'].includes(d.type)?d.type:'pct',val:d.type==='regalo'?String(d.value):num(d.value??d.pct),single:d.single!==false,uses:num(d.uses),forPhone:d.forPhone||d.ownerPhone||''};
     if(coupon?.type==='regalo'&&!cart.some(l=>l.pid===coupon.val)){const p=prod(coupon.val);addProd(p.id,defaults(p))}
