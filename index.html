@@ -334,6 +334,15 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.cphave{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#f5b400,#ff8a00);color:#1c1410;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 6px 16px #f5b40055}
+.cphave b{display:block;font-size:19px;line-height:1.2}.cphave span{font-size:15px;font-weight:600}
+.cpic{flex:none;width:44px;height:44px;border-radius:50%;background:#d9231d;color:#fff;font:900 24px/44px Outfit,sans-serif;text-align:center;box-shadow:0 2px 6px #0004}
+.mycp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mycp button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:auto;border-radius:14px;border:2px dashed #f5b400;background:light-dark(#fff8e1,#2b2410);padding:10px 12px;color:var(--ink);text-align:left}
+.mycp button b{font-size:24px;color:#d9442a;line-height:1}.mycp button span{font-size:14px;font-weight:700;letter-spacing:.04em}
+.mycp button em{font-style:normal;margin-top:4px;background:#f5b400;color:#1c1410;border-radius:8px;padding:3px 12px;font-weight:800;font-size:14px}
+.cpin{display:flex;gap:8px;margin-top:8px}.cpin input{flex:1}
+.btn.cpgo{flex:none;min-width:110px;min-height:48px;background:#f5b400;color:#1c1410;font-weight:800;font-size:17px;box-shadow:0 4px 12px #f5b40066}
 .coinfx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden;perspective:600px}
 .coin{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd54a 38%,#e9a800 72%,#a86f00);border:2px solid #9c6800;color:#7a4f00;font:900 17px/26px Outfit,sans-serif;text-align:center;box-shadow:0 3px 6px #0006;will-change:transform}
 .coinpop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#1f9d55;color:#fff;font-weight:900;font-size:clamp(20px,6vw,28px);padding:14px 22px;border-radius:20px;border:4px solid #ffd54a;box-shadow:0 12px 34px #0008;animation:coinpop 2.6s ease forwards;white-space:nowrap;max-width:94vw;text-align:center}
@@ -660,9 +669,10 @@ function renderCart(){
    ${pay!=='Efectivo'?`<div class="box">${aliasTxt()?`Alias para pagar: <b>${esc(aliasTxt())}</b><br>`:''}<span class="mute" style="font-size:14px">Podés pagar ahora y mandar el comprobante por WhatsApp, o pagarle al repartidor cuando llegue.</span></div>`:''}
    <div class="box ${coupon?'won':''}">${coupon?`<div class="wb">${coupon.type==='regalo'?'¡Tenés un regalo!':'¡Ahorraste '+(coupon.type==='pct'?coupon.val+'%':money(t.couponSaving))+'!'}</div>
      <div class="ws">${coupon.type==='regalo'?esc(prod(coupon.val)?.name||'Producto de regalo')+(t.couponSaving?' · te lo regalamos':' · agregalo al carrito'):'Son <b class="money">'+money(t.couponSaving)+'</b> menos en este pedido'}</div>
-     <div class="wc"><span>Cupón <b>${esc(coupon.code)}</b></span><button class="btn ghost sm" data-a="uncp">Quitar</button></div>`:`<b style="font-size:14px">Cupón</b>
-     <div style="display:flex;gap:6px;margin-top:6px"><input id="cp" placeholder="Ej. AURA7K2Q" aria-label="Código de cupón" style="text-transform:uppercase"><button class="btn ghost" data-a="cp">Aplicar</button></div>
-     ${myCoupons.length?`<p class="mute" style="margin:8px 0 4px;font-size:14px">Mis cupones</p><div class="mycp">${myCoupons.map(c=>`<button data-a="cpq" data-v="${esc(c.code)}">${esc(c.code)} · ${esc(c.label||num(c.pct)+'%')}</button>`).join('')}</div>`:''}`}
+     <div class="wc"><span>Cupón <b>${esc(coupon.code)}</b></span><button class="btn ghost sm" data-a="uncp">Quitar</button></div>`:`${myCoupons.length?`<div class="cphave"><span class="cpic">%</span><div><b>¡Tenés ${myCoupons.length===1?'1 cupón':myCoupons.length+' cupones'} de descuento!</b><span>Tocá uno para usarlo en este pedido.</span></div></div>
+     <div class="mycp">${myCoupons.map(c=>`<button data-a="cpq" data-v="${esc(c.code)}"><b>${esc(c.label||num(c.pct)+'%')}</b><span>${esc(c.code)}</span><em>Usar</em></button>`).join('')}</div>
+     <p class="mute" style="margin:10px 0 0;font-size:15px">¿Tenés otro código?</p>`:'<b style="font-size:16px">¿Tenés un cupón?</b>'}
+     <div class="cpin"><input id="cp" placeholder="Ej. AURA7K2Q" aria-label="Código de cupón" style="text-transform:uppercase"><button class="btn cpgo" data-a="cp">Aplicar</button></div>`}
      ${cErr?`<p class="err">${esc(cErr)}</p>`:''}</div>
    <div class="sum"><div><span>Subtotal</span><span class="money">${money(t.subtotal)}</span></div>
     ${t.comboSaving?`<div class="sv"><span>Ahorro por combo</span><span class="money">−${money(t.comboSaving)}</span></div>`:''}
