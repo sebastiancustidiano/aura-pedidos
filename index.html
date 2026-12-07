@@ -334,6 +334,10 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.coinfx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden;perspective:600px}
+.coin{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd54a 38%,#e9a800 72%,#a86f00);border:2px solid #9c6800;color:#7a4f00;font:900 17px/26px Outfit,sans-serif;text-align:center;box-shadow:0 3px 6px #0006;will-change:transform}
+.coinpop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#1f9d55;color:#fff;font-weight:900;font-size:clamp(20px,6vw,28px);padding:14px 22px;border-radius:20px;border:4px solid #ffd54a;box-shadow:0 12px 34px #0008;animation:coinpop 2.6s ease forwards;white-space:nowrap;max-width:94vw;text-align:center}
+@keyframes coinpop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}14%{transform:translate(-50%,-50%) scale(1.15);opacity:1}24%{transform:translate(-50%,-50%) scale(.96)}32%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
 .goal .gdone{display:flex;align-items:center;gap:10px;background:#1f9d55!important;color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 12px;font-size:18px;font-weight:800;margin-bottom:10px;box-shadow:0 4px 12px #0004}
 .gck{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:#1f9d55;display:grid;place-items:center;font-size:18px;font-weight:900}
 .cmb{border-radius:18px;padding:14px;background:linear-gradient(135deg,#391e0d,#6b3a14);color:#fff;border:2px solid #f5b400}
@@ -608,8 +612,25 @@ function renderSheet(){
    <div class="grp" style="display:flex;gap:10px;align-items:center"><div class="qty"><button data-a="sq" data-d="-1" aria-label="Menos">−</button><b>${sheet.qty}</b><button data-a="sq" data-d="1" aria-label="Más">+</button></div>
    <button class="btn" style="flex:1" data-a="sadd">Agregar · <span class="money">${money(unit*sheet.qty)}</span></button></div></div>`;
 }
+let prevGoal={envio:false,tier:0};
+function ding(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ac=ding.ac||(ding.ac=new A());[[988,0],[1319,.09],[1760,.18]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.18,ac.currentTime+d+.01);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.22);o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.25)})}catch(e){}}
+function celebrate(txt){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast(txt);return}
+  const el=document.querySelector('#drawer.open .goal')||document.getElementById('barBtn'),r=el&&el.offsetParent!==null?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight*.6,width:0,height:0};
+  const ox=r.left+r.width/2,oy=r.top+Math.min(r.height/2,50),layer=document.createElement('div');layer.className='coinfx';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);
+  const cs=[];for(let i=0;i<28;i++){const c=document.createElement('span');c.className='coin';c.textContent='$';layer.appendChild(c);cs.push({el:c,x:ox,y:oy,vx:(Math.random()-.5)*10,vy:-(10+Math.random()*10),r:Math.random()*360,vr:(Math.random()-.5)*36,s:.7+Math.random()*.6,b:0})}
+  const pop=document.createElement('div');pop.className='coinpop';pop.textContent=txt;layer.appendChild(pop);
+  const t0=performance.now();let last=t0;
+  (function f(now){const dt=Math.min(2,(now-last)/16.7);last=now;let alive=false;
+    for(const c of cs){c.vy+=.6*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=c.vr*dt;if(c.y>innerHeight-30&&c.b<1&&c.vy>0){c.vy*=-.45;c.b++}if(c.y>innerHeight+40)continue;alive=true;c.el.style.transform=`translate(${c.x}px,${c.y}px) rotateY(${c.r}deg) scale(${c.s})`}
+    if(now-t0<2800&&(alive||now-t0<2600))requestAnimationFrame(f);else layer.remove()})(t0);
+  $('#toast').classList.remove('on');setTimeout(()=>$('#toast').classList.remove('on'),0);ding();if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(e){}
+}
+function checkGoals(){const t=totals(),fm=num(cat.settings?.freeMin),envio=!!(t.lines.length&&mode!=='retiro'&&fm>0&&t.free),tier=t.lines.length?t.tierPct:0;
+  if(envio&&!prevGoal.envio)celebrate('¡Lo lograste! Envío gratis');else if(tier>prevGoal.tier)celebrate(`¡Lo lograste! ${tier}% de descuento`);
+  prevGoal={envio,tier}}
 function renderCart(){
-  renderBar();const d=$('#drawer');if(!cat)return;const s=cat.settings||{};
+  renderBar();const d=$('#drawer');if(!cat)return;const s=cat.settings||{};checkGoals();
   if(lastOrder&&!cart.length){const o=lastOrder;const msg=`Pedido #${o.num} - ${o.name}\n`+o.items.map(i=>`${i.qty}x ${i.name}${i.detail?' ('+i.detail+')':''}`).join('\n')+`\n${o.mode==='delivery'?'Delivery: '+o.address:'Retiro en el local'}\nPago: ${o.pay}\nTotal: ${money(o.total)}`;
     d.innerHTML=`<div class="dh"><h2>¡Pedido enviado!</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div><div class="db">
      <div class="box hot"><b style="font-size:28px">#${esc(o.num)}</b><p style="margin:4px 0 0">La cocina ya lo recibió. Total <b class="money">${money(o.total)}</b> · ${esc(o.pay)}.</p>${o.pay!=='Efectivo'&&aliasTxt()?`<p style="margin:6px 0 0">Alias para pagar: <b>${esc(aliasTxt())}</b></p>`:''}</div>
