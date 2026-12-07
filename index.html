@@ -708,14 +708,6 @@ function renderCart(){
      ${geoMsg?`<p class="${form.geo||/^Buscando/.test(geoMsg)?'mute':'err'}" style="margin:6px 0 0;font-size:14px">${esc(geoMsg)}</p>`:''}</div>`:''}
    `}
    <label class="f">Aclaraciones para la cocina<textarea data-form="notes" maxlength="200" rows="2" placeholder="Sin cebolla, bien cocido…">${esc(form.notes)}</textarea></label>
-   <div><b style="font-size:14px">Forma de pago</b><div class="pays" role="group" aria-label="Forma de pago" style="margin-top:4px">${PAYS.map(p=>`<div class="seg" style="grid-template-columns:1fr"><button data-a="pay" data-v="${p}" aria-pressed="${pay===p}">${p}</button></div>`).join('')}</div></div>
-   ${pay==='Efectivo'?`<label class="f">¿Con cuánto vas a pagar? <span class="mute" style="font-weight:500">(opcional, para llevarte el cambio)</span><input data-form="cambio" type="number" inputmode="numeric" min="0" step="1000" placeholder="Ej. 20000" value="${esc(form.cambio)}"></label>`:''}
-   ${pay==='Mercado Pago'?`<div class="mpay"><div class="mph">Pagá con Mercado Pago</div>
-     ${aliasTxt()?`<div class="alias2"><div><span>Alias</span><b>${esc(aliasTxt())}</b></div><button class="btn sm" data-a="copyalias">Copiar alias</button></div>`:''}
-     <div class="mpamt">Monto a transferir: <b class="money">${money(t.total)}</b></div>
-     ${form.comprob?`<div class="cpok"><img src="${form.comprob}" alt="Comprobante"><span>Comprobante adjunto ✓</span><button class="btn ghost sm" data-a="comprobdel">Quitar</button></div>`:`<label class="btn ghost upl">Adjuntar captura del comprobante (opcional)<input type="file" accept="image/*" data-comprob hidden></label>`}
-     <button class="btn tbtn ${form.transferi?'on':''}" data-a="transferi">${form.transferi?'✓ Ya transferí · se avisa al confirmar el pedido':'Ya hice la transferencia'}</button>
-     <span class="mph2">Si preferís, también podés pagarle al repartidor cuando llegue.</span></div>`:''}
    <div class="box ${coupon?'won':''}">${coupon?`<div class="wb">${coupon.type==='regalo'?'¡Tenés un regalo!':'¡Ahorraste '+(coupon.type==='pct'?coupon.val+'%':money(t.couponSaving))+'!'}</div>
      <div class="ws">${coupon.type==='regalo'?esc(prod(coupon.val)?.name||'Producto de regalo')+(t.couponSaving?' · te lo regalamos':' · agregalo al carrito'):'Son <b class="money">'+money(t.couponSaving)+'</b> menos en este pedido'}</div>
      <div class="wc"><span>Cupón <b>${esc(coupon.code)}</b></span><button class="btn ghost sm" data-a="uncp">Quitar</button></div>`:`${myCoupons.length?`<div class="cphave"><span class="cpic">%</span><div><b>¡Tenés ${myCoupons.length===1?'1 cupón':myCoupons.length+' cupones'} de descuento!</b><span>Tocá uno para usarlo en este pedido.</span></div></div>
@@ -729,6 +721,14 @@ function renderCart(){
     ${t.couponSaving?`<div class="sv"><span>Cupón ${esc(coupon.code)}</span><span class="money">−${money(t.couponSaving)}</span></div>`:''}
     ${mode==='delivery'?`<div class="${t.shipping?'':'sv'}"><span>Envío</span><span class="money">${t.shipping?money(t.shipping):'Bonificado'}</span></div>`:''}
     <div class="tot"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
+   <div><b style="font-size:19px">¿Cómo pagás?</b><div class="pays" role="group" aria-label="Forma de pago" style="margin-top:4px">${PAYS.map(p=>`<div class="seg" style="grid-template-columns:1fr"><button data-a="pay" data-v="${p}" aria-pressed="${pay===p}">${p}</button></div>`).join('')}</div></div>
+   ${pay==='Efectivo'?`<label class="f">¿Con cuánto vas a pagar? <span class="mute" style="font-weight:500">(opcional, para llevarte el cambio)</span><input data-form="cambio" type="number" inputmode="numeric" min="0" step="1000" placeholder="Ej. 20000" value="${esc(form.cambio)}"></label>`:''}
+   ${pay==='Mercado Pago'?`<div class="mpay"><div class="mph">Pagá con Mercado Pago</div>
+     ${aliasTxt()?`<div class="alias2"><div><span>Alias</span><b>${esc(aliasTxt())}</b></div><button class="btn sm" data-a="copyalias">Copiar alias</button></div>`:''}
+     <div class="mpamt">Monto a transferir: <b class="money">${money(t.total)}</b></div>
+     ${form.comprob?`<div class="cpok"><img src="${form.comprob}" alt="Comprobante"><span>Comprobante adjunto ✓</span><button class="btn ghost sm" data-a="comprobdel">Quitar</button></div>`:`<label class="btn ghost upl">Adjuntar captura del comprobante (opcional)<input type="file" accept="image/*" data-comprob hidden></label>`}
+     <button class="btn tbtn ${form.transferi?'on':''}" data-a="transferi">${form.transferi?'✓ Ya transferí · se avisa al confirmar el pedido':'Ya hice la transferencia'}</button>
+     <span class="mph2">Si preferís, también podés pagarle al repartidor cuando llegue.</span></div>`:''}
    ${err?`<p class="err">${esc(err)}</p>`:''}
    <button class="btn" style="min-height:54px;font-size:18px" data-a="send" ${!t.lines.length||busy?'disabled':''}>${busy?'Enviando…':'Confirmar pedido · '+money(t.total)}</button></div>`;
 }
