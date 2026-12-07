@@ -334,6 +334,9 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.cmb{border-radius:18px;padding:14px;background:linear-gradient(135deg,#391e0d,#6b3a14);color:#fff;border:2px solid #f5b400}
+.cmbt{font-size:24px;font-weight:800;color:#ffd54a}.cmbt b{font-size:28px}
+.cmb p{margin:6px 0 10px;font-size:17px;line-height:1.4}.cmb .btn{width:100%;min-height:52px;white-space:normal;line-height:1.2}
 .pinb{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .goal{border-radius:18px;padding:14px;background:linear-gradient(135deg,#ff8a00,#d9442a);color:#fff;box-shadow:0 8px 22px #d9442a55}
 .goal.win{background:linear-gradient(135deg,#1f9d55,#2fbf71);box-shadow:0 8px 22px #1f9d5555}
@@ -522,7 +525,7 @@ function totals(){
   const applied=[];let comboSaving=0;
   for(const {c,save} of list){while(c.items.every(i=>(cnt[i.pid]||0)>=i.qty)){c.items.forEach(i=>cnt[i.pid]-=i.qty);applied.push(c.name);comboSaving+=save}}
   let suggest=null;
-  for(const {c,save} of list){const miss=c.items.filter(i=>(cnt[i.pid]||0)<i.qty);if(miss.length===1&&c.items.some(i=>(cnt[i.pid]||0)>0)&&prod(miss[0].pid)){suggest={c,save,pid:miss[0].pid,need:miss[0].qty-(cnt[miss[0].pid]||0)};break}}
+  for(const {c,save} of list){const miss=c.items.filter(i=>(cnt[i.pid]||0)<i.qty);if(miss.length===1&&c.items.some(i=>(cnt[i.pid]||0)>0)&&prod(miss[0].pid)){suggest={c,save,pid:miss[0].pid,need:miss[0].qty-(cnt[miss[0].pid]||0),more:(cnt[miss[0].pid]||0)>0,have:c.items.filter(i=>(cnt[i.pid]||0)>0).map(i=>{const n=Math.min(cnt[i.pid],i.qty);return (n>1?n+'× ':'')+(prod(i.pid)?.name||'')})};break}}
   const base=subtotal-comboSaving,TL=tiersOf(s),tier=TL.filter(x=>base>=num(x.min)).pop(),nextTier=TL.find(x=>base<num(x.min)),tierPct=tier?num(tier.pct):0,tierSaving=Math.round(base*tierPct/100),cbase=base-tierSaving,couponSaving=coupon?(coupon.type==='monto'?Math.min(cbase,coupon.val):coupon.type==='regalo'?(lines.some(l=>l.pid===coupon.val)?Math.min(cbase,num(prod(coupon.val)?.price)):0):Math.round(cbase*coupon.val/100)):0,after=cbase-couponSaving;
   const freeByCombo=lines.some(l=>l.cid&&combo(l.cid)?.freeDelivery);
   const free=after>=num(s.freeMin)||freeByCombo;
@@ -615,8 +618,10 @@ function renderCart(){
   d.innerHTML=`<div class="dh"><h2>Tu pedido</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div><div class="db">
    ${t.lines.length?t.lines.map(l=>`<div class="line"><b>${esc(lineName(l))}</b><span class="money">${money(l.unit*l.qty)}</span>
      <small>${esc(lineDetail(l))}</small><div class="qty"><button data-a="qty" data-v="${esc(l.key)}" data-d="-1" aria-label="Quitar uno">−</button><b>${l.qty}</b><button data-a="qty" data-v="${esc(l.key)}" data-d="1" aria-label="Agregar uno">+</button></div></div>`).join(''):'<p class="mute">Todavía no agregaste nada.</p>'}
-   ${t.applied.length?`<div class="box hot"><b>Combo aplicado:</b> ${esc(t.applied.join(', '))}. Ahorrás <b class="money">${money(t.comboSaving)}</b>.</div>`:''}
-   ${t.suggest?`<div class="box hot">Sumá ${t.suggest.need}× <b>${esc(prod(t.suggest.pid).name)}</b> y se arma <b>${esc(t.suggest.c.name)}</b>: ahorrás <b class="money">${money(t.suggest.save)}</b>.<br><button class="btn" style="margin-top:8px" data-a="sug" data-v="${esc(t.suggest.pid)}" data-d="${t.suggest.need}">Agregar y armar el combo</button></div>`:''}
+   ${t.applied.length?`<div class="box hot"><b>¡Armaste ${t.applied.length>1?'los combos':'el combo'} ${esc(t.applied.join(' + '))}!</b> Te ahorrás <b class="money">${money(t.comboSaving)}</b>.</div>`:''}
+   ${t.suggest?`<div class="cmb"><div class="cmbt">¡Te ahorrás <b class="money">${money(t.suggest.save)}</b>!</div>
+     <p>Si agregás <b>${t.suggest.need>1?t.suggest.need+'× ':'1 '}${esc(prod(t.suggest.pid).name)}</b>${t.suggest.more?' más':''} a lo que ya tenés (${esc(t.suggest.have.join(' + '))}), se arma el combo <b>${esc(t.suggest.c.name)}</b> y pagás <b class="money">${money(t.suggest.c.price)}</b> en lugar de <b class="money">${money(num(t.suggest.c.price)+t.suggest.save)}</b>.</p>
+     <button class="btn" data-a="sug" data-v="${esc(t.suggest.pid)}" data-d="${t.suggest.need}">Agregar ${esc(prod(t.suggest.pid).name)} y ahorrar ${money(t.suggest.save)}</button></div>`:''}
    ${goalsHtml(t)}
    ${t.lines.length?`<div class="hrec"><b>¿Cómo lo recibís?</b><span class="mute">Delivery ${money(s.fee)} · Retiro sin costo</span></div>`:''}<div class="seg" role="group" aria-label="Entrega"><button data-a="mode" data-v="delivery" aria-pressed="${mode==='delivery'}">Delivery</button><button data-a="mode" data-v="retiro" aria-pressed="${mode==='retiro'}">Retiro en el local</button></div>
    <label class="f">Nombre<input data-form="name" autocomplete="name" value="${esc(form.name)}"></label>
