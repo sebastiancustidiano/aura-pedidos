@@ -335,6 +335,14 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.cliinv{display:flex;flex-direction:column;gap:6px;background:linear-gradient(135deg,#2a1d0b,#5a3a10);border:1px solid var(--gold);border-radius:12px;padding:10px 12px}.cliinv b{color:var(--g2,#f3c867)}.cliinv span{font-size:15px}
+
+.cli{margin:-2px 0 10px;border-radius:14px;padding:10px 12px;background:var(--card);border:1.5px solid var(--line);font-size:16px}
+.cli.wait{color:var(--mute)}.cli.ok{border-color:var(--gold);box-shadow:0 0 18px #f3c86722;display:flex;flex-direction:column;gap:8px}
+.clih{font-size:17px}.clitag{background:var(--gold);color:#1a1206;border-radius:8px;padding:2px 8px;font-weight:800;font-size:14px}
+.clis{font-weight:800}.clicp{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3c86714;border:1px dashed var(--gold);border-radius:12px;padding:8px 10px}
+.clicp div{display:flex;flex-direction:column}.clicp span{font-size:13px;color:var(--mute)}.clicp em{font-style:normal;font-weight:800;color:#1f9d55}
+
 .cgate{margin-top:8px;border-radius:12px;padding:8px 10px;font-size:15px;font-weight:700;background:var(--line);color:var(--ink)}
 .cgate.ok{background:#1f9d55;color:#fff}.cgate.no{background:var(--red);color:#fff}
 .cgate.mp{background:#009ee3;color:#fff;display:flex;flex-direction:column;gap:6px}.cgate.mp span{font-weight:500}.cgate.mp .btn{background:#fff;color:#007ab0}.cgate.mp .btn.ghost{background:transparent;color:#fff;border-color:#fff}
@@ -735,7 +743,7 @@ function celebrate(txt){
 function checkGoals(){const t=totals(),fm=num(cat.settings?.freeMin),envio=!!(t.lines.length&&mode!=='retiro'&&fm>0&&t.free),tier=t.lines.length?t.tierPct:0;
   if(envio&&!prevGoal.envio)celebrate('¡Lo lograste! Envío gratis');else if(tier>prevGoal.tier)celebrate(`¡Lo lograste! ${tier}% de descuento`);
   prevGoal={envio,tier}}
-function renderCart(){
+function renderCart(){if(cart.length)setTimeout(()=>cliCheck(true),0);
   renderBar();const d=$('#drawer');if(!cat)return;const s=cat.settings||{};checkGoals();
   if(lastOrder&&!cart.length){const o=lastOrder,stt=o.status||'nuevo',canc=stt==='cancelado',conf=o.confirmado||['prep','listo','encamino','entregado'].includes(stt);
     const STEPS=[['Recibido',true],['Confirmado',conf],['En preparación',['prep','listo','encamino','entregado'].includes(stt)],[o.mode==='delivery'?'En camino':'Listo para retirar',['encamino','entregado'].includes(stt)||(o.mode!=='delivery'&&stt==='listo')],[o.mode==='delivery'?'Entregado':'Retirado',stt==='entregado']];
@@ -767,9 +775,9 @@ function renderCart(){
      <button class="btn" data-a="sug" data-v="${esc(t.suggest.pid)}" data-d="${t.suggest.need}">Agregar ${esc(prod(t.suggest.pid).name)} y ahorrar ${money(t.suggest.save)}</button></div>`:''}
    ${goalsHtml(t)}
    ${t.lines.length?`<div class="hrec"><b>¿Cómo lo recibís?</b><span class="mute">Delivery ${money(s.fee)} · Retiro sin costo</span></div>`:''}<div class="seg" role="group" aria-label="Entrega"><button data-a="mode" data-v="delivery" aria-pressed="${mode==='delivery'}">Delivery</button><button data-a="mode" data-v="retiro" aria-pressed="${mode==='retiro'}">Retiro en el local</button></div>
-   ${prof&&!editProf?`<div class="me"><div class="mei">${esc((prof.name||'?').trim()[0]||'?').toUpperCase()}</div><div class="med"><b>${esc(prof.name)}</b><span>${esc(prof.phone)}</span>${mode==='delivery'?`<span>Entregamos en: <b>${esc(form.address||prof.address||'—')}</b>${form.geo?' · con ubicación GPS':''}</span>`:''}</div><button class="btn ghost sm" data-a="editme">Cambiar</button></div>`:`
+   ${prof&&!editProf?`<div class="me"><div class="mei">${esc((prof.name||'?').trim()[0]||'?').toUpperCase()}</div><div class="med"><b>${esc(prof.name)}</b><span>${esc(prof.phone)}</span>${mode==='delivery'?`<span>Entregamos en: <b>${esc(form.address||prof.address||'—')}</b>${form.geo?' · con ubicación GPS':''}</span>`:''}</div><button class="btn ghost sm" data-a="editme">Cambiar</button></div><div id="cliInfo">${cliHtml()}</div>`:`
    <label class="f">Nombre<input data-form="name" autocomplete="name" value="${esc(form.name)}"></label>
-   <label class="f">Teléfono<input data-form="phone" type="tel" autocomplete="tel" placeholder="Con característica, sin 0 ni 15: 3794123456" value="${esc(form.phone)}"></label>
+   <label class="f">Teléfono<input data-form="phone" type="tel" autocomplete="tel" placeholder="Con característica, sin 0 ni 15: 3794123456" value="${esc(form.phone)}"></label><div id="cliInfo">${cliHtml()}</div>
    ${mode==='delivery'?`<label class="f">Dirección y referencia${form.addrAuto?' <span class="auto-l">sugerida por tu ubicación · confirmala</span>':''}<input data-form="address" class="${form.addrAuto?'auto':''}" autocomplete="street-address" value="${esc(form.address)}"></label>${form.addrAuto?'<button class="btn" style="width:100%" data-a="addrok">Sí, la dirección es correcta</button>':''}`:''}
    ${mode==='delivery'?`<div class="box"><b style="font-size:14px">Ubicación para el repartidor</b> <span class="mute" style="font-size:13px">(opcional, ayuda a llegar más rápido)</span>
      ${form.geo?`<p style="margin:8px 0 0">Ubicación guardada ✓ <button class="btn ghost sm" data-a="geoclr">Quitar</button></p>`:canGeo()?`<button class="btn ghost" style="width:100%;margin-top:8px" data-a="geo"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>Compartir mi ubicación actual</span></button>`:`<a class="btn ghost" style="width:100%;margin-top:8px" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>Abrir Google Maps</span></a><p class="mute" style="margin:6px 0 0;font-size:14px">En Maps tocá tu punto azul → Compartir → Copiar, volvé y pegalo abajo.</p>`}
@@ -793,6 +801,40 @@ function renderCart(){
    ${err?`<p class="err">${esc(err)}</p>`:''}
    <button class="btn" style="min-height:54px;font-size:18px" data-a="send" ${!t.lines.length||busy?'disabled':''}>${busy?'Enviando…':'Confirmar pedido · '+money(t.total)}</button></div>`;
 }
+let cliInfo=null,cliKey='',cliTimer=null,cliBusy='';
+const p10=x=>String(x||'').replace(/\D/g,'').slice(-10);
+async function lookupClient(ph){const k=p10(ph);
+  if(db?.lookup)return db.lookup(k);
+  const os=(await db.collection('orders').get()).docs.map(x=>x.data()).filter(o=>p10(o.phone)===k&&o.status!=='cancelado').sort((a,b)=>b.createdAt-a.createdAt);
+  const codes=new Set(os.map(o=>o.newCoupon).filter(Boolean)),tk=todayKey();
+  const cps=(await db.collection('coupons').get()).docs.map(x=>({code:x.id,...x.data()})).filter(c=>c.active!==false&&!(c.single!==false&&c.used)&&(!c.expires||c.expires>=tk)&&(p10(c.forPhone)===k||p10(c.ownerPhone)===k||codes.has(c.code))).map(c=>({code:c.code,type:c.type,value:c.value,expires:c.expires,origin:c.origin,personal:!!c.forPhone}));
+  return {count:os.length,name:(os[0]?.name||'').split(' ')[0],coupons:cps}}
+function cliCheck(now){const k=p10(form.phone);clearTimeout(cliTimer);
+  if(k.length<10){if(cliKey){cliKey='';cliInfo=null;paintCli()}return}
+  if(k===cliKey||k===cliBusy)return;
+  cliTimer=setTimeout(async()=>{cliBusy=k;paintCli();try{const r=await lookupClient(k);if(p10(form.phone)!==k)return;cliKey=k;cliInfo=r||{count:0,coupons:[]};if(!form.name.trim()&&cliInfo.name){form.name=cliInfo.name;const ni=$('[data-form=name]');if(ni)ni.value=cliInfo.name}
+      if(!role&&cliInfo.coupons?.length){let add=false;cliInfo.coupons.forEach(c=>{if(!myCoupons.some(m=>m.code===c.code)){myCoupons.push({code:c.code,label:c.type==='monto'?money(c.value):c.type==='regalo'?'Regalo':num(c.value)+'%'});add=true}});if(add)keepCoupons()}}
+    catch(e){cliInfo=null}finally{cliBusy='';paintCli()}},now?0:500)}
+function cliHtml(){const k=p10(form.phone);if(k.length<10)return '';
+  if(cliBusy===k)return '<div class="cli wait">Buscando si ya sos cliente…</div>';
+  const i=cliInfo;if(!i||cliKey!==k)return '';
+  const cl=i.count>=3?'Cliente habitual':i.count?(role?'Ya es cliente':'Ya sos cliente'):'';
+  const lb=c=>c.type==='monto'?money(c.value)+' de descuento':c.type==='regalo'?'Regalo: '+(prod(c.value)?.name||'producto'):num(c.value)+'% de descuento';
+  const cps=(i.coupons||[]).map(c=>`<div class="clicp"><div><b>${esc(lb(c))}</b><span>${esc(c.code)}${c.expires?' · vence '+esc(c.expires.split('-').reverse().join('/')):''}${c.origin?' · '+esc(c.origin):''}</span></div>${coupon?.code===c.code?'<em>Aplicado ✓</em>':`<button class="btn sm" data-a="cpq" data-v="${esc(c.code)}">Aplicar</button>`}</div>`).join('');
+  if(!i.count&&!cps)return '<div class="cli">Cliente nuevo · ¡bienvenido!</div>';
+  return `<div class="cli ok">${i.count?`<div class="clih">👋 ${i.name?'¡Hola, <b>'+esc(i.name)+'</b>! ':''}<span class="clitag">${cl}</span> · ${i.count} ${i.count===1?'pedido':'pedidos'}</div>`:''}
+    ${cliInvite(i)}
+    ${cps?`<div class="clis">${(role?'Tiene ':'Tenés ')+(i.coupons.length===1?'1 cupón sin usar':i.coupons.length+' cupones sin usar')}</div>${cps}`:`<div class="clis mute">${role?'No tiene':'No tenés'} cupones pendientes.</div>`}</div>`}
+function cliInvite(i){if(!i.count)return '';
+  const inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||(()=>{try{return localStorage.getItem('aura-installed')==='1'}catch(e){return false}})();
+  if(!role){if(prof&&inApp)return '';
+    return `<div class="cliinv"><b>${prof?'Tené Aura a un toque':'¡Ya sos de la casa!'}</b><span>${prof?'Bajá la app y pedí más rápido la próxima vez.':'Registrate gratis: guardamos tus datos y tus cupones, y pedís en dos toques.'}</span>
+      <div class="acts">${prof?'':'<button class="btn sm" data-a="regopen">Registrarme</button>'}${!inApp&&typeof window.auraInstall==='function'?'<button class="btn ghost sm" data-a="reginst">Bajar la app</button>':''}</div></div>`}
+  const url=location.origin+location.pathname,nm=i.name?' '+i.name:'';
+  const msg=`¡Hola${nm}! Gracias por elegir Aura Shaw & Panqué 🌟\nRegistrate gratis y bajá nuestra app para pedir en dos toques y tener tus cupones siempre a mano:\n${url}`;
+  return `<div class="cliinv"><b>Invitalo a la app</b><span>Ya compró ${i.count} ${i.count===1?'vez':'veces'}. Mandale el enlace para que se registre y la baje.</span>
+    <div class="acts"><a class="btn sm" href="${esc(waLink(form.phone,msg))}" target="_blank" rel="noopener">Invitar por WhatsApp</a></div></div>`}
+function paintCli(){const el=$('#cliInfo');if(el)el.innerHTML=cliHtml()}
 let cpSyncing=false;
 async function syncMyCoupons(){if(!db||cpSyncing||!myCoupons.length&&!coupon)return;cpSyncing=true;
   try{const codes=[...new Set([...myCoupons.map(c=>c.code),...(coupon?[coupon.code]:[])])],bad=new Set();
@@ -829,7 +871,7 @@ async function applyCoupon(code){
     else if(d.forPhone&&!form.phone.trim())cErr='Este cupón es personal: completá primero tu teléfono.';
     else if(d.forPhone&&waNum(form.phone)!==d.forPhone)cErr='Este cupón es personal y no corresponde a este teléfono.';
     else if(d.type==='regalo'&&!prod(d.value))cErr='El producto de regalo ya no está en la carta.';
-    coupon=cErr?null:{code,type:['monto','regalo'].includes(d.type)?d.type:'pct',val:d.type==='regalo'?String(d.value):num(d.value??d.pct),single:d.single!==false,uses:num(d.uses),forPhone:d.forPhone||''};
+    coupon=cErr?null:{code,type:['monto','regalo'].includes(d.type)?d.type:'pct',val:d.type==='regalo'?String(d.value):num(d.value??d.pct),single:d.single!==false,uses:num(d.uses),forPhone:d.forPhone||d.ownerPhone||''};
     if(coupon?.type==='regalo'&&!cart.some(l=>l.pid===coupon.val)){const p=prod(coupon.val);addProd(p.id,defaults(p))}
   }catch(e){cErr='No pudimos validar el cupón.'}
   renderCart();
@@ -840,7 +882,7 @@ async function send(){
   if(mode==='delivery'&&form.addrAuto){err='Confirmá la dirección sugerida o corregila.';renderCart();return}
   if(!form.name.trim()||!form.phone.trim()||(mode==='delivery'&&!form.address.trim())){err='Completá nombre, teléfono'+(mode==='delivery'?' y dirección':'')+'.';renderCart();return}
   if(!db){err='La app no está conectada a la base de pedidos.';renderCart();return}
-  if(coupon?.forPhone&&waNum(form.phone)!==coupon.forPhone){err='El cupón '+coupon.code+' es personal y no corresponde a este teléfono.';renderCart();return}
+  if(coupon?.forPhone&&p10(form.phone)!==p10(coupon.forPhone)){err='El cupón '+coupon.code+' es personal y no corresponde a este teléfono.';renderCart();return}
   busy=true;renderCart();
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const code='AURA'+Math.random().toString(36).slice(2,6).toUpperCase().replace(/[^A-Z0-9]/g,'X');
@@ -856,7 +898,7 @@ async function send(){
     if(o.comprob&&form.comprob){try{await db.doc('comprob/'+id).set({data:form.comprob,at:Date.now()})}catch(e){}}
     if(coupon){try{await db.doc('coupons/'+coupon.code).update(coupon.single?{used:true,usedBy:id,uses:coupon.uses+1}:{uses:coupon.uses+1})}catch(e){}}
     myCoupons=myCoupons.filter(c=>c.code!==coupon?.code);
-    if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num});myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
+    if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num,ownerPhone:waNum(o.phone)});myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
     myCoupons=myCoupons.slice(0,10);keepCoupons();
     lastOrder=o;payDraft='';trackOrder(o.id);cart=[];coupon=null;mode='';form.notes='';form.geo=null;form.maps='';form.cambio='';form.transferi=false;if(!(pay==='Mercado Pago'&&!o.transferAviso))form.comprob='';geoMsg='';
   }catch(e){err=e?.code==='invalid_argument'?'No tenés permiso para enviar pedidos en esta app.':'No se pudo enviar el pedido. Probá de nuevo.'}
@@ -1224,7 +1266,7 @@ function remoteDB(URL,KEY){
     onSnapshot:(n,err)=>{if(!csubs.has(col))csubs.set(col,new Set());if(!cols.has(col))cols.set(col,{since:0,rows:new Map(),o:ord?.[0]||null,lim});
       const f=()=>n(run(col,fl,ord,lim));csubs.get(col).add(f);if(cols.get(col).ready)setTimeout(f,0);else kick();return()=>csubs.get(col).delete(f)},
     doc:id=>docRef(col+'/'+(id||Date.now().toString(36)+Math.random().toString(36).slice(2,6)))});
-  return {remote:true,doc:docRef,collection:c=>query(c),login:h=>rpc('aura_login',{h}),refresh:kick};
+  return {remote:true,doc:docRef,collection:c=>query(c),login:h=>rpc('aura_login',{h}),lookup:ph=>rpc('aura_lookup',{ph}),refresh:kick};
 }
 /* ---------- RENDER + EVENTOS ---------- */
 function renderNav(){
@@ -1287,7 +1329,7 @@ document.addEventListener('click',e=>{
   else if(a==='transferpost'){const o=lastOrder;if(!o||!o.id||!db)return;const c=!!form.comprob;db.doc('orders/'+o.id).update({pay:'Mercado Pago',payChosen:true,cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:'Cliente'},transferAviso:Date.now(),comprob:c}).then(async()=>{if(c){try{await db.doc('comprob/'+o.id).set({data:form.comprob,at:Date.now()})}catch(e){}}form.comprob='';renderCart();toast('¡Listo! Avisamos que transferiste')},()=>toast('No se pudo avisar. Probá de nuevo.'))}
   else if(a==='vercomp'){db?.doc('comprob/'+v).get().then(s=>{const d=s.exists?s.data()?.data:'';const m=$('#modal');if(!okImg(d)){toast('No hay comprobante adjunto');return}m.innerHTML=`<div class="shade" data-a="compclose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Comprobante"><h3>Comprobante</h3><img src="${d}" alt="Comprobante de transferencia" style="width:100%;border-radius:12px;margin-top:8px"><button class="btn" style="width:100%;margin-top:10px" data-a="compclose">Cerrar</button></div>`})}
   else if(a==='compclose'){$('#modal').innerHTML=''}
-  else if(a==='regopen'){reg={name:prof?.name||'',phone:prof?.phone||'',address:prof?.address||'',geo:prof?.geo||null,addrAuto:false,msg:''};renderReg()}
+  else if(a==='regopen'){reg={name:prof?.name||form.name||'',phone:prof?.phone||form.phone||'',address:prof?.address||form.address||'',geo:prof?.geo||null,addrAuto:false,msg:''};renderReg()}
   else if(a==='regclose'){reg=null;renderReg()}
   else if(a==='regaddrok'){reg.addrAuto=false;renderReg()}
   else if(a==='reggeo'){reg.msg='Buscando tu ubicación…';reg.err=false;renderReg();navigator.geolocation.getCurrentPosition(async p=>{reg.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)};reg.msg='Ubicación guardada. Buscando la calle…';renderReg();const ad=await revGeo(reg.geo.lat,reg.geo.lng);if(ad&&(!reg.address.trim()||reg.addrAuto)){reg.address=ad;reg.addrAuto=true;reg.msg='Revisá la dirección y agregá número, piso o referencia.'}else reg.msg=ad?'Ubicación guardada.':'Ubicación guardada. Escribí la calle a mano.';renderReg()},e=>{reg.err=true;reg.msg=e&&e.code===1?'Bloqueaste el permiso de ubicación. Podés escribir la dirección a mano.':'No pudimos obtener tu ubicación. Escribí la dirección a mano.';renderReg()},{enableHighAccuracy:true,timeout:12000})}
@@ -1367,7 +1409,7 @@ document.addEventListener('input',e=>{
   const t=e.target,ds=t.dataset;
   if(t.id==='q'){const was=scr==='home'&&!q.trim();q=t.value;const now=scr==='home'&&!q.trim();if(was!==now){render();const i=$('#q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}else renderGrid();return}
   if(ds.reg&&reg){reg[ds.reg]=t.value;if(ds.reg==='address'&&reg.addrAuto){reg.addrAuto=false;t.classList.remove('auto')}return}
-  if(ds.form){form[ds.form]=t.value;if(ds.form==='address'&&form.addrAuto){form.addrAuto=false;t.classList.remove('auto')}return}
+  if(ds.form){form[ds.form]=t.value;if(ds.form==='phone')cliCheck();if(ds.form==='address'&&form.addrAuto){form.addrAuto=false;t.classList.remove('auto')}return}
   if(t.dataset.rider!==undefined){rider=t.value.slice(0,30);try{localStorage.setItem('aura-moto',rider)}catch(e){}return}
   if(ds.cj){if(ds.cj==='fondo')openFondo=t.value;else if(ds.cj==='obs')arqObs=t.value;else{movDraft[ds.cj]=t.value;if(ds.cj==='motivo')render()}return}
   if(ds.den){arq[ds.den]=t.value;updArq();return}
