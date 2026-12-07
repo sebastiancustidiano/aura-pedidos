@@ -762,7 +762,7 @@ function renderCart(){if(cart.length)setTimeout(()=>cliCheck(true),0);
      <div class="trk ${canc?'cx':conf?'ok':''}"><div class="trn"><span>Pedido <b>#${esc(o.num)}</b></span><span class="money">${money(total)}</span></div>${canc?'':(()=>{const ti=trkInfo(o);return `<div class="tbar big ${ti.done?'done':''}"><span class="tfill" style="width:${ti.pct}%"></span><span class="tmoto" style="left:${ti.pct}%">${trkIco(o,ti)}</span></div><div class="tpct">${esc(ti.lbl)} · ${ti.pct}%</div>`})()}
       ${canc?'<p style="margin:6px 0 0">Si tenés dudas, escribinos por WhatsApp.</p>':`<ol class="steps">${STEPS.map(([l,on],i)=>`<li class="${on?'on':''} ${on&&!(STEPS[i+1]||[])[1]?'cur':''}"><span></span>${l}</li>`).join('')}</ol>`}</div>
      ${payStep}${payInfo}
-     ${o.newCoupon?`<div class="box"><b>Ganaste un ${num(s.couponPct)}% para tu próxima compra</b><p style="margin:6px 0;font-size:24px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">Queda guardado en "Mis cupones" de este celular.</span></div>`:''}
+     ${o.newCoupon?`<div class="box"><b>${role?`El cliente ganó un ${num(s.couponPct)}% para su próxima compra`:`Ganaste un ${num(s.couponPct)}% para tu próxima compra`}</b><p style="margin:6px 0;font-size:24px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">${role?'Queda asociado a su teléfono: le aparece solo cuando vuelva a pedir con ese número.':'Queda guardado en "Mis cupones" de este celular.'}</span></div>`:''}
      <button class="btn ghost" data-a="close">Seguir mirando la carta</button>${['entregado','cancelado'].includes(stt)?'<button class="btn ghost" data-a="trkdone">Cerrar seguimiento</button>':''}</div>`;return}
 
   const t=totals(),pct=Math.min(100,num(s.freeMin)?t.after/num(s.freeMin)*100:100);
@@ -787,7 +787,7 @@ function renderCart(){if(cart.length)setTimeout(()=>cliCheck(true),0);
    <label class="f">Aclaraciones para la cocina<textarea data-form="notes" maxlength="200" rows="2" placeholder="Sin cebolla, bien cocido…">${esc(form.notes)}</textarea></label>
    <div class="box ${coupon?'won':''}">${coupon?`<div class="wb">${coupon.type==='regalo'?'¡Tenés un regalo!':'¡Ahorraste '+(coupon.type==='pct'?coupon.val+'%':money(t.couponSaving))+'!'}</div>
      <div class="ws">${coupon.type==='regalo'?esc(prod(coupon.val)?.name||'Producto de regalo')+(t.couponSaving?' · te lo regalamos':' · agregalo al carrito'):'Son <b class="money">'+money(t.couponSaving)+'</b> menos en este pedido'}</div>
-     <div class="wc"><span>Cupón <b>${esc(coupon.code)}</b></span><button class="btn ghost sm" data-a="uncp">Quitar</button></div>`:`${myCoupons.length?`<div class="cphave"><span class="cpic">%</span><div><b>¡Tenés ${myCoupons.length===1?'1 cupón':myCoupons.length+' cupones'} de descuento!</b><span>Tocá uno para usarlo en este pedido.</span></div></div>
+     <div class="wc"><span>Cupón <b>${esc(coupon.code)}</b></span><button class="btn ghost sm" data-a="uncp">Quitar</button></div>`:`${myCoupons.length&&!role?`<div class="cphave"><span class="cpic">%</span><div><b>¡Tenés ${myCoupons.length===1?'1 cupón':myCoupons.length+' cupones'} de descuento!</b><span>Tocá uno para usarlo en este pedido.</span></div></div>
      <div class="mycp">${myCoupons.map(c=>`<button data-a="cpq" data-v="${esc(c.code)}"><b>${esc(c.label||num(c.pct)+'%')}</b><span>${esc(c.code)}</span><em>Usar</em></button>`).join('')}</div>
      <p class="mute" style="margin:10px 0 0;font-size:15px">¿Tenés otro código?</p>`:'<b style="font-size:16px">¿Tenés un cupón?</b>'}
      <div class="cpin"><input id="cp" placeholder="Ej. AURA7K2Q" aria-label="Código de cupón" style="text-transform:uppercase"><button class="btn cpgo" data-a="cp">Aplicar</button></div>`}
@@ -898,7 +898,7 @@ async function send(){
     if(o.comprob&&form.comprob){try{await db.doc('comprob/'+id).set({data:form.comprob,at:Date.now()})}catch(e){}}
     if(coupon){try{await db.doc('coupons/'+coupon.code).update(coupon.single?{used:true,usedBy:id,uses:coupon.uses+1}:{uses:coupon.uses+1})}catch(e){}}
     myCoupons=myCoupons.filter(c=>c.code!==coupon?.code);
-    if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num,ownerPhone:waNum(o.phone)});myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
+    if(num(s.couponPct)){try{await db.doc('coupons/'+code).set({type:'pct',value:num(s.couponPct),single:true,active:true,used:false,uses:0,expires:'',createdAt:Date.now(),origin:'Pedido #'+o.num,ownerPhone:waNum(o.phone)});if(!role)myCoupons.unshift({code,label:num(s.couponPct)+'%'})}catch(e){}}
     myCoupons=myCoupons.slice(0,10);keepCoupons();
     lastOrder=o;payDraft='';trackOrder(o.id);cart=[];coupon=null;mode='';form.notes='';form.geo=null;form.maps='';form.cambio='';form.transferi=false;if(!(pay==='Mercado Pago'&&!o.transferAviso))form.comprob='';geoMsg='';
   }catch(e){err=e?.code==='invalid_argument'?'No tenés permiso para enviar pedidos en esta app.':'No se pudo enviar el pedido. Probá de nuevo.'}
