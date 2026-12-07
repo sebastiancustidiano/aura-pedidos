@@ -546,7 +546,7 @@ function renderArqueo(){
   return o;
 }
 const PERMS=[['curso','Ver pedidos en curso y demoras',true],['avisar','Avisar a clientes por WhatsApp',true],['cobrar','Cobrar en mostrador y marcar "ya pagó"',true],['tomar','Tomar pedidos (vista cliente)',true],['caja','Usar la caja: abrir, retiros, arqueo y cierre',true],
-  ['ventas','Ver ventas del día y de otros días',false],['caja_hist','Ver cierres de caja anteriores',false],['cocina','Cambiar estados de cocina (empezar, listo)',false],['cancelar','Cancelar pedidos',false],['verificar','Verificar pagos de Mercado Pago',false],
+  ['ventas','Ver ventas del día y de otros días',false],['caja_hist','Ver cierres de caja anteriores',false],['cocina','Cambiar estados de cocina (empezar, listo)',false],['cancelar','Cancelar pedidos',true],['verificar','Verificar pagos de Mercado Pago y confirmar pedidos',true],
   ['clientes','Clientes y premios (puede dar premios)',false],['cupones','Cupones (puede crear y borrar)',false],['carta','Carta y precios (puede cambiar precios)',false]];
 const perms=()=>{const d={};PERMS.forEach(([k,,v])=>d[k]=v);return {...d,...(access?.perms?.cajero||{})}};
 const can=p=>role==='admin'||(role==='cajero'&&!!perms()[p]);
@@ -853,6 +853,7 @@ function confGate(o,id){
   if(o.payChosen===false)return '<div class="cgate">⏳ Esperando que el cliente elija cómo paga</div>';
   const mp=o.pay==='Mercado Pago';
   if(mp&&!o.paid){const est=o.cobro?.estado;
+    if(est==='verificar'&&!can('verificar'))return '<div class="cgate">⏳ Falta que Administración confirme la transferencia</div>';
     if(est==='verificar')return `<div class="cgate mp"><b>1 · Confirmá la transferencia</b><span>El cliente avisó que transfirió ${money(o.total)}. Revisá Mercado Pago antes de confirmar el pedido.</span>
       <div class="acts">${o.comprob?`<button class="btn ghost sm" data-a="vercomp" data-v="${id}">Ver comprobante</button>`:''}<button class="btn" data-a="verok" data-v="${id}">Transferencia recibida ✓</button><button class="btn ghost sm" data-a="verno" data-v="${id}">No llegó</button></div></div>`;
     if(est==='rechazado')return '<div class="cgate no">✗ Transferencia no recibida. Esperando que el cliente la revise o cambie la forma de pago.</div>';
@@ -960,7 +961,7 @@ function acts(o,adm){
   if(k==='prep')return `<button class="btn" data-a="st" data-v="${id}" data-d="listo">Marcar listo</button>`+cancel;
   if(k==='listo'&&o.mode==='delivery')return `<span class="stp">Esperando repartidor</span><a class="btn ghost" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="disp" data-v="${id}">Despachar sin app</a>`+admCancel;
   if(k==='listo')return `<a class="btn ${o.avisado?'ghost':''}" href="${esc(waLink(o.phone,msgListo(o)))}" target="_blank" rel="noopener" data-a="avisar" data-v="${id}">${o.avisado?'Avisado ✓ · repetir':'Avisar que está listo'}</a><button class="btn ${o.avisado?'':'ghost'}" data-a="st" data-v="${id}" data-d="entregado">Retirado</button>`+admCancel;
-  if(k==='encamino')return `<span class="mute" style="font-size:14px">En camino${o.rider?' con '+esc(o.rider):''} desde las ${hora(o.at_encamino)}</span>`+(role==='admin'?`<button class="btn ghost" data-a="st" data-v="${id}" data-d="entregado">Entregado</button>`:'')+admCancel;
+  if(k==='encamino')return `<span class="mute" style="font-size:14px">En camino${o.rider?' con '+esc(o.rider):''} desde las ${hora(o.at_encamino)}</span>`+(role==='admin'||role==='cajero'?`<button class="btn ghost" data-a="st" data-v="${id}" data-d="entregado">Entregado</button>`:'')+admCancel;
   return `<span class="mute" style="font-size:14px">${o.mode==='delivery'?'Entregado':'Retirado'} ${hora(o.at_entregado)}${o.avisado?' · cliente avisado':''}</span>`;
 }
 const kitVis=o=>!(o.status==='nuevo'&&!o.confirmado);
@@ -1074,7 +1075,7 @@ function cajActs(o){const id=esc(o.id);
   if(can('cocina'))return acts(o);
   const cx=can('cancelar')&&['nuevo','prep','listo'].includes(o.status)?(cancelAsk===o.id?`<button class="btn" style="background:var(--red);color:#fff" data-a="st" data-v="${id}" data-d="cancelado">Sí, cancelar</button><button class="btn ghost" data-a="nocancel">No</button>`:`<button class="btn ghost" data-a="ask" data-v="${id}">Cancelar</button>`):'';
   if(o.status==='listo'&&o.mode!=='delivery')return (can('avisar')?`<a class="btn ${o.avisado?'ghost':''}" href="${esc(waLink(o.phone,msgListo(o)))}" target="_blank" rel="noopener" data-a="avisar" data-v="${id}">${o.avisado?'Avisado ✓ · repetir':'Avisar que está listo'}</a>`:'')+(can('cobrar')?`<button class="btn" data-a="retcob" data-v="${id}">Retirado y cobrado</button>`:'')+cx;
-  return `<span class="stp">${esc(STN[o.status]||o.status)}${o.status==='listo'&&o.mode==='delivery'?' · esperando repartidor':''}</span>`+cx;
+  return acts(o,true);
 }
 function renderCarta(){
   if(!draft)return '<div class="empty">Cargando…</div>';
