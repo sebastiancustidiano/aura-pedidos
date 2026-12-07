@@ -111,7 +111,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:60
 .opt input{width:20px;min-height:20px;accent-color:var(--gold)}.opt span{flex:1}
 .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-weight:600;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
 </style>
-<div class="bar" id="bar" hidden><button class="barhint" data-a="open" id="barHint" hidden></button><button data-a="open" id="barBtn"></button></div>
+<div class="bar" id="bar" hidden><button data-a="open" id="barBtn"></button></div>
 <div class="shade" id="shade" hidden data-a="close"></div>
 <aside class="drawer" id="drawer" aria-label="Tu pedido"></aside>
 <div id="sheetWrap"></div>
@@ -334,6 +334,7 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.pinb{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .goal{border-radius:18px;padding:14px;background:linear-gradient(135deg,#ff8a00,#d9442a);color:#fff;box-shadow:0 8px 22px #d9442a55}
 .goal.win{background:linear-gradient(135deg,#1f9d55,#2fbf71);box-shadow:0 8px 22px #1f9d5555}
 .gt{font-size:20px;font-weight:800;line-height:1.25}.gt b{font-size:28px;display:inline-block}
@@ -589,7 +590,7 @@ function renderGrid(){
 }
 function renderBar(){
   const b=$('#bar');if(!cat||view()!=='cliente'){b.hidden=true;return}
-  const t=totals();b.hidden=!t.count&&!lastOrder;{const hn=$('#barHint'),fm=num(cat.settings?.freeMin);let tx='';if(t.count){if(mode!=='retiro'&&fm>0&&!t.free)tx=`Te faltan ${money(fm-t.after)} para el envío gratis`;else if(t.nextTier)tx=`Te faltan ${money(num(t.nextTier.min)-t.base)} para ${num(t.nextTier.pct)}% de descuento`}hn.hidden=!tx;hn.textContent=tx}
+  const t=totals();b.hidden=!t.count&&!lastOrder;
   $('#barBtn').innerHTML=lastOrder&&!t.count?`<span class="bl"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></span>Mi pedido #${esc(lastOrder.num)}</span><span class="tt">Enviado ✓</span>`:`<span class="bl"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span class="ct">${t.count}</span></span>Ver mi pedido</span><span class="tt money">${money(t.total)}</span>`;
 }
 function renderSheet(){
@@ -622,9 +623,9 @@ function renderCart(){
    <label class="f">Teléfono<input data-form="phone" type="tel" autocomplete="tel" placeholder="Con característica, sin 0 ni 15: 3794123456" value="${esc(form.phone)}"></label>
    ${mode==='delivery'?`<label class="f">Dirección y referencia${form.addrAuto?' <span class="auto-l">sugerida por tu ubicación · confirmala</span>':''}<input data-form="address" class="${form.addrAuto?'auto':''}" autocomplete="street-address" value="${esc(form.address)}"></label>${form.addrAuto?'<button class="btn" style="width:100%" data-a="addrok">Sí, la dirección es correcta</button>':''}`:''}
    ${mode==='delivery'?`<div class="box"><b style="font-size:14px">Ubicación para el repartidor</b> <span class="mute" style="font-size:13px">(opcional, ayuda a llegar más rápido)</span>
-     ${form.geo?`<p style="margin:8px 0 0">Ubicación guardada ✓ <button class="btn ghost sm" data-a="geoclr">Quitar</button></p>`:canGeo()?`<button class="btn ghost" style="width:100%;margin-top:8px" data-a="geo">Compartir mi ubicación actual</button>`:`<a class="btn ghost" style="width:100%;margin-top:8px" href="https://www.google.com/maps" target="_blank" rel="noopener">Abrir Google Maps</a><p class="mute" style="margin:6px 0 0;font-size:14px">En Maps tocá tu punto azul → Compartir → Copiar, volvé y pegalo abajo.</p>`}
+     ${form.geo?`<p style="margin:8px 0 0">Ubicación guardada ✓ <button class="btn ghost sm" data-a="geoclr">Quitar</button></p>`:canGeo()?`<button class="btn ghost" style="width:100%;margin-top:8px" data-a="geo"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>Compartir mi ubicación actual</span></button>`:`<a class="btn ghost" style="width:100%;margin-top:8px" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="pinb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#e53935"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>Abrir Google Maps</span></a><p class="mute" style="margin:6px 0 0;font-size:14px">En Maps tocá tu punto azul → Compartir → Copiar, volvé y pegalo abajo.</p>`}
      <label class="f" style="margin-top:8px">O pegá el link de Google Maps<input data-form="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…" value="${esc(form.maps)}"></label>
-     ${geoMsg?`<p class="${form.geo?'mute':'err'}" style="margin:6px 0 0;font-size:14px">${esc(geoMsg)}</p>`:''}</div>`:''}
+     ${geoMsg?`<p class="${form.geo||/^Buscando/.test(geoMsg)?'mute':'err'}" style="margin:6px 0 0;font-size:14px">${esc(geoMsg)}</p>`:''}</div>`:''}
    <label class="f">Aclaraciones para la cocina<textarea data-form="notes" maxlength="200" rows="2" placeholder="Sin cebolla, bien cocido…">${esc(form.notes)}</textarea></label>
    <div><b style="font-size:14px">Forma de pago</b><div class="pays" role="group" aria-label="Forma de pago" style="margin-top:4px">${PAYS.map(p=>`<div class="seg" style="grid-template-columns:1fr"><button data-a="pay" data-v="${p}" aria-pressed="${pay===p}">${p}</button></div>`).join('')}</div></div>
    ${pay==='Efectivo'?`<label class="f">¿Con cuánto vas a pagar? <span class="mute" style="font-weight:500">(opcional, para llevarte el cambio)</span><input data-form="cambio" type="number" inputmode="numeric" min="0" step="1000" placeholder="Ej. 20000" value="${esc(form.cambio)}"></label>`:''}
