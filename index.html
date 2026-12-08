@@ -335,6 +335,8 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.cxbtn{color:#ff8a7a!important;border-color:#ff8a7a88!important}.cxask{border:2px solid var(--red);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.btn.red{background:var(--red)!important;color:#fff!important}
+
 .alias2 .tit{display:block;font-size:14px;color:#555;margin-top:2px}
 
 .nban{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#2a1d0b,#6b4410);border:2px solid var(--gold);font-size:16px;box-shadow:0 0 22px #f3c86733}.nban small{flex-basis:100%;color:var(--mute)}
@@ -591,7 +593,7 @@ const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d=d.s
 const waLink=(p,m)=>'https://wa.me/'+waNum(p)+'?text='+encodeURIComponent(m);
 let db=null,canAdmin=true,cat=null,orders=[],draft=null,dirty=false,saving=false,saveMsg='';
 let cart=[],filter='Todos',q='',sheet=null,mode='',pay='Efectivo',coupon=null,cErr='',err='',busy=false,lastOrder=null,loadMsg='Cargando la carta…';
-let payDraft='',myUnsub=null;
+let payDraft='',myUnsub=null,cancelAskC='';
 let prof=null;try{prof=JSON.parse(localStorage.getItem('aura-cliente')||'null')}catch(e){}
 let reg=null,editProf=false;
 const saveProf=p=>{prof=p;try{localStorage.setItem('aura-cliente',JSON.stringify(p))}catch(e){}};
@@ -803,7 +805,8 @@ function renderCart(){if(cart.length){setTimeout(()=>cliCheck(true),0);setTimeou
      ${payStep}${payInfo}
      ${!canc&&stt!=='entregado'&&pushOK()&&Notification.permission!=='granted'&&Notification.permission!=='denied'?`<button class="btn nbtn" data-a="pushon" data-v="${esc(o.id)}">🔔 Avisame en el celular cuando cambie mi pedido</button>`:''}
      ${o.newCoupon?`<div class="box"><b>${role?`El cliente ganó un ${num(s.couponPct)}% para su próxima compra`:`Ganaste un ${num(s.couponPct)}% para tu próxima compra`}</b><p style="margin:6px 0;font-size:24px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">${role?'Queda asociado a su teléfono: le aparece solo cuando vuelva a pedir con ese número.':'Queda asociado a tu teléfono: te aparece cuando vuelvas a pedir con ese número.'}</span></div>`:''}
-     <button class="btn ghost" data-a="close">Seguir mirando la carta</button>${['entregado','cancelado'].includes(stt)?'<button class="btn ghost" data-a="trkdone">Cerrar seguimiento</button>':''}</div>`;return}
+     ${stt==='nuevo'&&!o.confirmado&&!o.paid?(cancelAskC===o.id?`<div class="cxask"><b>¿Seguro que querés cancelar el pedido #${esc(o.num)}?</b><div class="acts"><button class="btn red" data-a="clicancel" data-v="${esc(o.id)}">Sí, cancelar pedido</button><button class="btn ghost" data-a="clicancelno">No, seguir</button></div></div>`:`<button class="btn ghost cxbtn" data-a="clicancelask" data-v="${esc(o.id)}">Cancelar pedido</button>`)
+       :!canc&&stt!=='entregado'?`<p class="mute" style="text-align:center;margin:4px 0;font-size:15px">El pedido ya está en marcha. Para cancelarlo, <a href="${esc(waLink(s.whatsapp,'Hola, quiero cancelar el pedido #'+o.num))}" target="_blank" rel="noopener" style="color:var(--gold)">escribinos por WhatsApp</a>.</p>`:''}${['entregado','cancelado'].includes(stt)?'<button class="btn ghost" data-a="trkdone">Cerrar seguimiento</button>':''}</div>`;return}
 
   const t=totals(),pct=Math.min(100,num(s.freeMin)?t.after/num(s.freeMin)*100:100);
   d.innerHTML=`<div class="dh"><h2>Tu pedido</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div><div class="db">
@@ -1414,6 +1417,9 @@ document.addEventListener('click',e=>{
   else if(a==='comanda'){printComanda(orders.find(x=>x.id===v))}
   else if(a==='autoprint'){try{localStorage.setItem('aura-autoprint',b.checked?'1':'0')}catch(e){}toast(b.checked?'Se va a imprimir la comanda al confirmar cada pedido':'Impresión automática desactivada')}
   else if(a==='pushon'){pushEnable(v||null,true)}
+  else if(a==='clicancelask'){cancelAskC=v;renderCart()}
+  else if(a==='clicancelno'){cancelAskC='';renderCart()}
+  else if(a==='clicancel'){cancelAskC='';db.doc('orders/'+v).update({status:'cancelado',canceladoPor:'cliente',cancelAt:Date.now()}).then(()=>toast('Pedido cancelado'),()=>{toast('Ya no se puede cancelar desde acá: escribinos por WhatsApp');renderCart()})}
   else if(a==='confped'){const oc=orders.find(x=>x.id===v);if(oc&&oc.pay==='Mercado Pago'&&oc.transferAviso&&!oc.paid){toast('Primero confirmá que llegó la transferencia');return}db?.doc('orders/'+v).update({confirmado:true,confirmAt:Date.now()}).then(()=>toast('Pedido confirmado: el cliente ya lo ve'),()=>toast('No se pudo confirmar'));try{if(localStorage.getItem('aura-autoprint')==='1'){const oc=orders.find(x=>x.id===v);if(oc)printComanda({...oc,confirmado:true})}}catch(e){}}
   else if(a==='transferi'){form.transferi=!form.transferi;renderCart()}
   else if(a==='comprobdel'){form.comprob='';renderCart()}
