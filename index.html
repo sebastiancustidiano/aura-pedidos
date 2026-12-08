@@ -335,6 +335,8 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.apr{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:16px;font-weight:700}.apr input{width:24px;height:24px;accent-color:var(--gold);flex:none}.apr small{font-weight:500;color:var(--mute)}
+
 .sheet .sx{position:sticky;top:0;float:right;margin:-6px -4px 0 0;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold);background:#050403cc;color:var(--gold);font-size:30px;line-height:1;z-index:2;box-shadow:0 4px 14px #000a}
 .sheet .sx+.simg{margin-top:-42px}
 
@@ -865,6 +867,26 @@ function confGate(o,id){
     if(o.transferAviso)return '';
     return '<div class="cgate">⏳ Paga con Mercado Pago al recibir · podés confirmar</div>'+`<div class="acts" style="margin-top:8px"><button class="btn wide" data-a="confped" data-v="${id}">Confirmar pedido · avisar al cliente</button></div>`}
   return `${mp?'<div class="cgate ok">✓ Transferencia recibida</div>':''}<div class="acts" style="margin-top:8px"><button class="btn wide" data-a="confped" data-v="${id}">${mp?'2 · ':''}Confirmar pedido · avisar al cliente</button></div>`}
+function printComanda(o){if(!o)return;
+  const f=new Date(o.createdAt||Date.now()),fh=f.toLocaleDateString('es-AR')+' '+f.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  const del=o.mode==='delivery',tot=num(o.total),pc=num(o.pagaCon);
+  const pago=isPaid(o)?'PAGADO ('+esc(payOf(o)||o.pay)+')':o.pay==='Efectivo'?('EFECTIVO · cobrar '+money(tot)+(pc>tot?' · paga con '+money(pc)+' · vuelto '+money(pc-tot):'')):'A COBRAR · '+esc(o.pay||'');
+  const items=(o.items||[]).map(i=>`<tr><td class="q">${num(i.qty)}</td><td><b>${esc(i.name)}</b>${i.detail?`<div class="d">${esc(i.detail)}</div>`:''}</td></tr>`).join('');
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>Comanda #${esc(o.num)}</title><style>
+  @page{size:80mm auto;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;width:74mm;margin:0;color:#000;font-size:13px}
+  h1{font-size:15px;text-align:center;margin:0 0 2px;letter-spacing:.05em}.c{text-align:center}.n{font-size:30px;font-weight:900;text-align:center;margin:4px 0}
+  .m{font-size:20px;font-weight:900;text-align:center;border:2px solid #000;padding:3px;margin:4px 0}hr{border:0;border-top:1px dashed #000;margin:6px 0}
+  table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:3px 0;font-size:16px}td.q{width:12mm;font-size:20px;font-weight:900}.d{font-size:13px}
+  .nt{border:2px solid #000;padding:4px;font-size:15px;font-weight:700;margin-top:4px}.s{font-size:12px}</style></head><body>
+  <h1>AURA · SHAW &amp; PANQUÉ</h1><div class="c s">COMANDA DE COCINA</div><div class="n">#${esc(o.num)}</div><div class="c">${fh}</div>
+  <div class="m">${del?'DELIVERY':'RETIRA EN EL LOCAL'}</div><div><b>${esc(o.name||'')}</b> · ${esc(o.phone||'')}</div>${del&&o.address?`<div>${esc(o.address)}</div>`:''}
+  <hr><table>${items}</table>${o.notes?`<div class="nt">NOTA: ${esc(o.notes)}</div>`:''}<hr>
+  <div class="s">${pago}</div><div class="s">Total: <b>${money(tot)}</b></div><div class="c s" style="margin-top:6px">Impresa ${new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</div>
+  </body></html>`;
+  let fr=document.getElementById('prtFrame');if(fr)fr.remove();fr=document.createElement('iframe');fr.id='prtFrame';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(fr);
+  const dd=fr.contentWindow.document;dd.open();dd.write(html);dd.close();
+  setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){const w=open('','_blank');if(w){w.document.write(html);w.document.close();w.focus();w.print()}}},250);
+  if(o.id&&db)db.doc('orders/'+o.id).update({impreso:true,impresoAt:Date.now()}).catch(()=>{})}
 async function applyCoupon(code){
   code=String(code||'').trim().toUpperCase();cErr='';
   if(!/^[A-Z0-9]{4,20}$/.test(code)){cErr='Ese código no es válido.';renderCart();return}
@@ -1018,7 +1040,8 @@ function renderCurso(){
      <div>${esc(o.name)} · ${esc(o.phone)} · ${o.cobro.rider==='Cliente'?'<b>el cliente avisó que transfirió</b>':'cobró '+esc(o.cobro.rider||'el repartidor')} a las ${hora(o.cobro.at)}</div>${o.comprob?`<div class="acts" style="margin-top:6px"><button class="btn ghost wide" data-a="vercomp" data-v="${esc(o.id)}">Ver comprobante</button></div>`:''}
      ${o.cobro.estado==='rechazado'?'<div class="cobrar no">Marcado como NO ingresado. Contactá al cliente.</div>':''}
      <div class="acts" style="margin-top:8px"><button class="btn" data-a="verok" data-v="${esc(o.id)}">Ingresó ✓</button>${o.cobro.estado==='verificar'?`<button class="btn ghost" data-a="verno" data-v="${esc(o.id)}">No ingresó</button>`:''}<a class="btn ghost" href="https://wa.me/${esc(waNum(o.phone))}" target="_blank" rel="noopener">WhatsApp al cliente</a></div></article>`).join('')}</section>`:'';
-  return `<div class="wrap adm">${verHtml}<section><p class="mute" style="margin:0 0 10px">En rojo, los que llevan más de ${L} minutos sin entregarse. El tiempo se cambia en “Accesos y alertas”.</p>
+  const autoP=(()=>{try{return localStorage.getItem('aura-autoprint')==='1'}catch(e){return false}})();
+  return `<div class="wrap adm">${verHtml}<section><label class="apr"><input type="checkbox" data-a="autoprint" ${autoP?'checked':''}> 🖨 Imprimir la comanda automáticamente al confirmar un pedido <small>(solo en este equipo)</small></label><p class="mute" style="margin:0 0 10px">En rojo, los que llevan más de ${L} minutos sin entregarse. El tiempo se cambia en “Accesos y alertas”.</p>
    ${act.length?act.map(o=>{const m=mins(o),late=m>=L&&o.status!=='encamino',id=esc(o.id);
     return `<article class="ord ${late?'late':''}"><header><b>#${esc(o.num)}</b><span>${late?'<span class="stp no">Demorado</span> ':''}${m} min · ${esc(STN[o.status]||o.status)}</span></header>
      <div>${esc(o.name)} · ${esc(o.phone)} · <b>${o.mode==='delivery'?'Delivery':'Retira'}</b>${o.address?' · '+esc(o.address):''}</div>
@@ -1028,6 +1051,7 @@ function renderCurso(){
      ${!isPaid(o)&&o.pay!=='Efectivo'&&can('cobrar')?`<div class="acts" style="margin-top:6px"><button class="btn ghost sm" data-a="paid" data-v="${esc(o.id)}">Ya pagó por ${esc(o.pay)} · marcar pagado</button></div>`:''}
      ${(o.avisos||[]).length?`<div class="mute" style="font-size:13px">Avisos enviados: ${esc(o.avisos.join(' · '))}</div>`:''}
      ${confGate(o,id)}
+     ${kitVis(o)&&o.status!=='entregado'?`<div class="acts" style="margin-top:8px"><button class="btn ${o.impreso?'ghost':''} wide" data-a="comanda" data-v="${id}">🖨 ${o.impreso?'Reimprimir comanda':'Imprimir comanda'}</button></div>${o.impreso?`<div class="mute" style="font-size:13px">Comanda impresa ${hora(o.impresoAt)}</div>`:''}`:''}
      ${can('avisar')?`<div class="acts" style="margin-top:8px"><a class="btn ${late?'':'ghost'}" href="${esc(waLink(o.phone,msgDemora(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Demora">Avisar demora</a>
       ${o.mode==='delivery'?`<a class="btn ghost" href="${esc(waLink(o.phone,msgSalio(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Salió">Avisar que salió</a>`:`<a class="btn ghost" href="${esc(waLink(o.phone,msgListo(o)))}" target="_blank" rel="noopener" data-a="aviso" data-v="${id}" data-d="Listo para retirar">Avisar que está listo</a>`}</div>`:''}
      <div class="acts" style="margin-top:6px">${role==="cajero"?cajActs(o):acts(o,true)}</div></article>`}).join(''):'<p class="mute">No hay pedidos en curso.</p>'}</section>
@@ -1329,7 +1353,9 @@ document.addEventListener('click',e=>{
   else if(a==='paylater'){const o=lastOrder;if(o?.id)db.doc('orders/'+o.id).update({pay:'Mercado Pago',payChosen:true}).catch(()=>{})}
   else if(a==='paychange'){const o=lastOrder;if(o?.id){payDraft=o.pay;db.doc('orders/'+o.id).update({payChosen:false}).catch(()=>{})}}
   else if(a==='trkdone'){lastOrder=null;if(myUnsub)myUnsub();myUnsub=null;try{localStorage.removeItem('aura-ultimo')}catch(e){}closeDrawer();renderBar()}
-  else if(a==='confped'){const oc=orders.find(x=>x.id===v);if(oc&&oc.pay==='Mercado Pago'&&oc.transferAviso&&!oc.paid){toast('Primero confirmá que llegó la transferencia');return}db?.doc('orders/'+v).update({confirmado:true,confirmAt:Date.now()}).then(()=>toast('Pedido confirmado: el cliente ya lo ve'),()=>toast('No se pudo confirmar'))}
+  else if(a==='comanda'){printComanda(orders.find(x=>x.id===v))}
+  else if(a==='autoprint'){try{localStorage.setItem('aura-autoprint',b.checked?'1':'0')}catch(e){}toast(b.checked?'Se va a imprimir la comanda al confirmar cada pedido':'Impresión automática desactivada')}
+  else if(a==='confped'){const oc=orders.find(x=>x.id===v);if(oc&&oc.pay==='Mercado Pago'&&oc.transferAviso&&!oc.paid){toast('Primero confirmá que llegó la transferencia');return}db?.doc('orders/'+v).update({confirmado:true,confirmAt:Date.now()}).then(()=>toast('Pedido confirmado: el cliente ya lo ve'),()=>toast('No se pudo confirmar'));try{if(localStorage.getItem('aura-autoprint')==='1'){const oc=orders.find(x=>x.id===v);if(oc)printComanda({...oc,confirmado:true})}}catch(e){}}
   else if(a==='transferi'){form.transferi=!form.transferi;renderCart()}
   else if(a==='comprobdel'){form.comprob='';renderCart()}
   else if(a==='transferpost'){const o=lastOrder;if(!o||!o.id||!db)return;const c=!!form.comprob;db.doc('orders/'+o.id).update({pay:'Mercado Pago',payChosen:true,cobro:{metodo:'Mercado Pago',estado:'verificar',at:Date.now(),rider:'Cliente'},transferAviso:Date.now(),comprob:c}).then(async()=>{if(c){try{await db.doc('comprob/'+o.id).set({data:form.comprob,at:Date.now()})}catch(e){}}form.comprob='';renderCart();toast('¡Listo! Avisamos que transferiste')},()=>toast('No se pudo avisar. Probá de nuevo.'))}
