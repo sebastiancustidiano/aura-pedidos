@@ -335,6 +335,8 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.dist{border-radius:14px;padding:10px 12px;background:var(--card);border:1.5px solid var(--line);font-size:16px;margin:0 0 10px}.dist.ok{border-color:#1f9d55;background:#1f9d5522}
+
 .ord.soon{opacity:.85;border-style:dashed}
 
 .apr{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:16px;font-weight:700}.apr input{width:24px;height:24px;accent-color:var(--gold);flex:none}.apr small{font-weight:500;color:var(--mute)}
@@ -606,6 +608,27 @@ const lineName=l=>l.cid?(combo(l.cid)?.name||'Combo'):(prod(l.pid)?.name||'Produ
 const lineDetail=l=>l.cid?(combo(l.cid)?.items||[]).map(i=>i.qty+'× '+(prod(i.pid)?.name||'?')).join(', '):Object.values(l.opts||{}).filter(v=>v&&v!=='Sin extra').join(' · ');
 const comboBase=c=>(c.items||[]).reduce((s,i)=>s+num(prod(i.pid)?.price)*num(i.qty),0);
 
+let distInfo={key:'',km:null,src:'',busy:false};
+function parseCoords(x){x=String(x||'');let m=x.match(/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||x.match(/[?&](?:q|query|ll|destination|center)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||x.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/)||x.match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/);
+  if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null}
+const storeLL=()=>{const s=cat.settings||{};return s.storeLat&&s.storeLng?{lat:Number(s.storeLat),lng:Number(s.storeLng)}:null};
+const custLL=()=>form.geo?.lat?{lat:form.geo.lat,lng:form.geo.lng}:parseCoords(form.maps);
+function haversine(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
+function distKey(){const a=storeLL(),b=custLL();return a&&b?[a.lat,a.lng,b.lat,b.lng].join(','):''}
+async function updateDist(){const k=distKey();if(!k){if(distInfo.key){distInfo={key:'',km:null,src:'',busy:false};renderCart()}return}
+  if(k===distInfo.key&&(distInfo.km!=null||distInfo.busy))return;
+  const a=storeLL(),b=custLL();distInfo={key:k,km:null,src:'',busy:true};
+  let km=null,src='calles';
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),7000);
+    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`,{signal:ctl.signal});clearTimeout(to);
+    const j=await r.json();if(j.code==='Ok'&&j.routes?.[0])km=j.routes[0].distance/1000}catch(e){}
+  if(km==null){km=haversine(a,b)*1.3;src='aprox'}
+  if(distInfo.key!==k)return;distInfo={key:k,km:Math.round(km*10)/10,src,busy:false};if($('#drawer')?.classList.contains('open'))renderCart();renderBar()}
+function distHtml(){if(mode!=='delivery')return '';const s=cat.settings||{},fk=Number(s.freeKm||0);if(!fk||!storeLL())return '';
+  const k=distKey();if(!k)return `<div class="dist">📍 Envío gratis hasta <b>${fk} km</b> del local. Compartí tu ubicación GPS para saber si te corresponde.</div>`;
+  if(distInfo.key!==k||distInfo.busy)return '<div class="dist">📍 Calculando la distancia al local…</div>';
+  const km=distInfo.km,ok=km<=fk,txt=String(km).replace('.',',');
+  return `<div class="dist ${ok?'ok':''}">📍 Estás a <b>${txt} km</b> del local${distInfo.src==='calles'?' (por calles)':' (aprox.)'} · ${ok?'<b>¡Envío gratis!</b>':`el envío gratis llega hasta ${fk} km`}</div>`}
 function totals(){
   const s=cat.settings||{};const lines=cart.filter(l=>l.cid?combo(l.cid):prod(l.pid)).map(l=>({...l,unit:lineUnit(l)}));
   const subtotal=lines.reduce((a,l)=>a+l.unit*l.qty,0);
@@ -617,9 +640,10 @@ function totals(){
   for(const {c,save} of list){const miss=c.items.filter(i=>(cnt[i.pid]||0)<i.qty);if(miss.length===1&&c.items.some(i=>(cnt[i.pid]||0)>0)&&prod(miss[0].pid)){suggest={c,save,pid:miss[0].pid,need:miss[0].qty-(cnt[miss[0].pid]||0),more:(cnt[miss[0].pid]||0)>0,have:c.items.filter(i=>(cnt[i.pid]||0)>0).map(i=>{const n=Math.min(cnt[i.pid],i.qty);return (n>1?n+'× ':'')+(prod(i.pid)?.name||'')})};break}}
   const base=subtotal-comboSaving,TL=tiersOf(s),tier=TL.filter(x=>base>=num(x.min)).pop(),nextTier=TL.find(x=>base<num(x.min)),tierPct=tier?num(tier.pct):0,tierSaving=Math.round(base*tierPct/100),cbase=base-tierSaving,couponSaving=coupon?(coupon.type==='monto'?Math.min(cbase,coupon.val):coupon.type==='regalo'?(lines.some(l=>l.pid===coupon.val)?Math.min(cbase,num(prod(coupon.val)?.price)):0):Math.round(cbase*coupon.val/100)):0,after=cbase-couponSaving;
   const freeByCombo=lines.some(l=>l.cid&&combo(l.cid)?.freeDelivery);
-  const free=after>=num(s.freeMin)||freeByCombo;
+  const k=distKey(),freeByKm=mode==='delivery'&&Number(s.freeKm||0)>0&&!!k&&distInfo.key===k&&distInfo.km!=null&&distInfo.km<=Number(s.freeKm||0);
+  const free=(num(s.freeMin)>0&&after>=num(s.freeMin))||freeByCombo||freeByKm;
   const shipping=mode==='delivery'&&lines.length&&!free?num(s.fee):0;
-  return {lines,subtotal,applied,comboSaving,base,tierPct,tierSaving,nextTier,couponSaving,shipping,total:after+shipping,free,freeByCombo,after,suggest,count:lines.reduce((a,l)=>a+l.qty,0)};
+  return {lines,subtotal,applied,comboSaving,base,tierPct,tierSaving,nextTier,couponSaving,shipping,total:after+shipping,free,freeByCombo,freeByKm,km:distInfo.key===k?distInfo.km:null,after,suggest,count:lines.reduce((a,l)=>a+l.qty,0)};
 }
 
 function defaults(p){const o={};(p.options||[]).forEach(g=>o[g.name]=g.choices?.[0]?.n);return o}
@@ -666,7 +690,7 @@ function renderHome(){
    <div class="orbit">${has('Shawarma')?'<svg class="spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 26l8-6M18 14l2-10M28 16l6-8" stroke="#f5b400" stroke-width="4" stroke-linecap="round"/></svg>'+circ('Shawarma',50,50,true):''}${ring.map((c,i)=>{const a=(-90+i*360/ring.length)*Math.PI/180;return circ(c,50+37*Math.cos(a),50+37*Math.sin(a))}).join('')}</div>
    ${rest.length?`<div class="more">${rest.map(c=>`<button data-a="scr" data-v="${esc(c)}">${ICON[c]||''}${esc(c)}</button>`).join('')}</div>`:''}
    ${combos.length?`<section class="promos"><h2>Promos de la noche</h2><div class="hscroll">${combos.map(comboCard).join('')}</div></section>`:''}
-   <p class="info">${esc(s.address||'')}${s.hours?' · '+esc(s.hours):''}<br>Delivery gratis desde <b class="money">${money(s.freeMin)}</b> · Cada pedido te regala un ${num(s.couponPct)}% para el próximo.</p>
+   <p class="info">${esc(s.address||'')}${s.hours?' · '+esc(s.hours):''}<br>Delivery gratis desde <b class="money">${money(s.freeMin)}</b>${Number(s.freeKm||0)>0&&s.storeLat?` o hasta <b>${Number(s.freeKm||0)} km</b> del local`:''} · Cada pedido te regala un ${num(s.couponPct)}% para el próximo.</p>
    <div class="yfoot"><svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100V8C80 24 60 4 40 16C24 25 10 10 0 18Z" fill="#fff3d4"/><path d="M0 18C10 10 24 25 40 16C60 4 80 24 100 8" fill="none" stroke="#391e0d" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg><b>¡Buen provecho!</b></div></div>`;
 }
 const photo=(u,alt)=>u?`<img src="${u}" alt="${esc(alt)}" loading="lazy">`:'<span class="noimg">Aura</span>';
@@ -752,7 +776,7 @@ function celebrate(txt){
 function checkGoals(){const t=totals(),fm=num(cat.settings?.freeMin),envio=!!(t.lines.length&&mode!=='retiro'&&fm>0&&t.free),tier=t.lines.length?t.tierPct:0;
   if(envio&&!prevGoal.envio)celebrate('¡Lo lograste! Envío gratis');else if(tier>prevGoal.tier)celebrate(`¡Lo lograste! ${tier}% de descuento`);
   prevGoal={envio,tier}}
-function renderCart(){if(cart.length)setTimeout(()=>cliCheck(true),0);
+function renderCart(){if(cart.length){setTimeout(()=>cliCheck(true),0);setTimeout(updateDist,0)}
   renderBar();const d=$('#drawer');if(!cat)return;const s=cat.settings||{};checkGoals();
   if(lastOrder&&!cart.length){const o=lastOrder,stt=o.status||'nuevo',canc=stt==='cancelado',conf=o.confirmado||['prep','listo','encamino','entregado'].includes(stt);
     const STEPS=[['Recibido',true],['Confirmado',conf],['En preparación',['prep','listo','encamino','entregado'].includes(stt)],[o.mode==='delivery'?'En camino':'Listo para retirar',['encamino','entregado'].includes(stt)||(o.mode!=='delivery'&&stt==='listo')],[o.mode==='delivery'?'Entregado':'Retirado',stt==='entregado']];
@@ -793,6 +817,7 @@ function renderCart(){if(cart.length)setTimeout(()=>cliCheck(true),0);
      <label class="f" style="margin-top:8px">O pegá el link de Google Maps<input data-form="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…" value="${esc(form.maps)}"></label>
      ${geoMsg?`<p class="${form.geo||/^Buscando/.test(geoMsg)?'mute':'err'}" style="margin:6px 0 0;font-size:14px">${esc(geoMsg)}</p>`:''}</div>`:''}
    `}
+   ${distHtml()}
    <label class="f">Aclaraciones para la cocina<textarea data-form="notes" maxlength="200" rows="2" placeholder="Sin cebolla, bien cocido…">${esc(form.notes)}</textarea></label>
    <div class="box ${coupon?'won':''}">${coupon?`<div class="wb">${coupon.type==='regalo'?'¡Tenés un regalo!':'¡Ahorraste '+(coupon.type==='pct'?coupon.val+'%':money(t.couponSaving))+'!'}</div>
      <div class="ws">${coupon.type==='regalo'?esc(prod(coupon.val)?.name||'Producto de regalo')+(t.couponSaving?' · te lo regalamos':' · agregalo al carrito'):'Son <b class="money">'+money(t.couponSaving)+'</b> menos en este pedido'}</div>
@@ -920,7 +945,7 @@ async function send(){
   const dn=new Date(),pref=String(dn.getFullYear()).slice(2)+String(dn.getMonth()+1).padStart(2,'0')+String(dn.getDate()).padStart(2,'0');let seq=0;
   try{const d0=new Date();d0.setHours(0,0,0,0);const q=await db.collection('orders').where('createdAt','>=',d0.getTime()).get();q.docs.forEach(x=>{const m=String(x.data().num||'').match(/^(\d{6})-(\d+)$/);if(m&&m[1]===pref)seq=Math.max(seq,+m[2])})}catch(e){orders.forEach(x=>{const m=String(x.num||'').match(/^(\d{6})-(\d+)$/);if(m&&m[1]===pref)seq=Math.max(seq,+m[2])})}
   const o={num:pref+'-'+String(seq+1).padStart(2,'0'),createdAt:Date.now(),status:'nuevo',name:form.name.trim(),phone:form.phone.trim(),
-    address:mode==='delivery'?form.address.trim():'',geo:mode==='delivery'&&form.geo?form.geo:null,maps:mode==='delivery'&&validMaps(form.maps)?form.maps.trim():'',notes:form.notes.trim(),mode,pay:'Efectivo',payChosen:false,pagaCon:0,
+    address:mode==='delivery'?form.address.trim():'',geo:mode==='delivery'&&form.geo?form.geo:null,maps:mode==='delivery'&&validMaps(form.maps)?form.maps.trim():'',notes:form.notes.trim(),distKm:mode==='delivery'&&distInfo.key&&distInfo.key===distKey()?distInfo.km:null,mode,pay:'Efectivo',payChosen:false,pagaCon:0,
     items:t.lines.map(l=>({name:lineName(l),qty:l.qty,detail:lineDetail(l),unit:l.unit})),subtotal:t.subtotal,combos:t.applied,comboSaving:t.comboSaving,
     coupon:coupon?.code||'',couponLabel:coupon?cpLabel(coupon):'',tierSaving:t.tierSaving,couponSaving:t.couponSaving,shipping:t.shipping,total:t.total,newCoupon:code};
   try{
@@ -1151,6 +1176,10 @@ function renderCarta(){
    <details class="acc" data-sec="reglas" ${cartaOpen.reglas?'open':''}><summary><span><b>Reglas del local</b><small>Envío, delivery gratis, cupón, alias, WhatsApp y horarios</small></span></summary><div class="accb"><div class="sets">
     <label class="f">Costo de envío<input data-s="fee" type="number" min="0" step="100" value="${num(S.fee)}"></label>
     <label class="f">Delivery gratis desde<input data-s="freeMin" type="number" min="0" step="500" value="${num(S.freeMin)}"></label>
+    <label class="f">Delivery gratis hasta (km, por calles)<input data-s="freeKm" type="number" min="0" step="0.5" value="${num(S.freeKm)}" placeholder="0 = no se usa"></label>
+    <div class="f" style="grid-column:1/-1">Ubicación del local ${S.storeLat?`<span class="stp" style="background:#1f9d55;color:#fff">✓ cargada · ${Number(S.storeLat).toFixed(5)}, ${Number(S.storeLng).toFixed(5)}</span>`:'<span class="stp no">sin cargar</span>'}
+     <div class="acts" style="margin-top:6px"><input data-storeloc placeholder="Pegá un enlace largo de Google Maps o coordenadas: -27.47, -58.83" style="flex:1;min-width:220px"><button class="btn ghost sm" data-a="storegeo">Usar mi ubicación actual (estando en el local)</button></div>
+     <small class="mute">Los enlaces cortos (maps.app.goo.gl) no traen coordenadas: abrí el enlace y copiá el de la barra, o mantené apretado el punto en el mapa y copiá los números.</small></div>
     <label class="f">Cupón próxima compra (%)<input data-s="couponPct" type="number" min="0" max="50" value="${num(S.couponPct)}"></label>
     <label class="f">WhatsApp del local<input data-s="whatsapp" value="${esc(S.whatsapp||'')}"></label>
     <label class="f">Alias de Mercado Pago<input data-s="alias" value="${esc(S.alias||'')}" placeholder="aura.shaw.mp"></label>
@@ -1379,6 +1408,7 @@ document.addEventListener('click',e=>{
   else if(a==='reginst'){reg=null;renderReg();window.auraInstall?.()}
   else if(a==='editme'){editProf=true;renderCart()}
   else if(a==='addrok'){form.addrAuto=false;renderCart()}
+  else if(a==='storegeo'){if(!navigator.geolocation){toast('Este equipo no permite ubicación');return}toast('Buscando ubicación…');navigator.geolocation.getCurrentPosition(p=>{if(!draft)return;draft.settings.storeLat=+p.coords.latitude.toFixed(6);draft.settings.storeLng=+p.coords.longitude.toFixed(6);markDirty();render();toast('Ubicación tomada (precisión '+Math.round(p.coords.accuracy)+' m). Guardá los cambios.')},()=>toast('No se pudo obtener la ubicación'),{enableHighAccuracy:true,timeout:15000})}
   else if(a==='geoclr'){form.geo=null;geoMsg='';renderCart()}
   else if(a==='salgo'){db?.doc('orders/'+v).update({status:'encamino',at_encamino:Date.now(),avisado:true,rider:rider||''}).catch(()=>toast('No se pudo actualizar'))}
   else if(a==='aviso'){const o=orders.find(x=>x.id===v);if(o)db?.doc('orders/'+v).update({avisos:[...(o.avisos||[]),d+' '+hora(Date.now())].slice(-10),avisado:true}).catch(()=>{})}
@@ -1446,7 +1476,7 @@ document.addEventListener('input',e=>{
   const t=e.target,ds=t.dataset;
   if(t.id==='q'){const was=scr==='home'&&!q.trim();q=t.value;const now=scr==='home'&&!q.trim();if(was!==now){render();const i=$('#q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}else renderGrid();return}
   if(ds.reg&&reg){reg[ds.reg]=t.value;if(ds.reg==='address'&&reg.addrAuto){reg.addrAuto=false;t.classList.remove('auto')}return}
-  if(ds.form){form[ds.form]=t.value;if(ds.form==='phone')cliCheck();if(ds.form==='address'&&form.addrAuto){form.addrAuto=false;t.classList.remove('auto')}return}
+  if(ds.form){form[ds.form]=t.value;if(ds.form==='phone')cliCheck();if(ds.form==='maps'){clearTimeout(window._dT);window._dT=setTimeout(updateDist,700)}if(ds.form==='address'&&form.addrAuto){form.addrAuto=false;t.classList.remove('auto')}return}
   if(t.dataset.rider!==undefined){rider=t.value.slice(0,30);try{localStorage.setItem('aura-moto',rider)}catch(e){}return}
   if(ds.cj){if(ds.cj==='fondo')openFondo=t.value;else if(ds.cj==='obs')arqObs=t.value;else{movDraft[ds.cj]=t.value;if(ds.cj==='motivo')render()}return}
   if(ds.den){arq[ds.den]=t.value;updArq();return}
@@ -1461,7 +1491,8 @@ document.addEventListener('input',e=>{
   if(ds.p!==undefined){draft.products[Number(ds.p)][ds.f]=val;markDirty()}
   else if(ds.c!==undefined){draft.combos[Number(ds.c)][ds.f]=val;markDirty()}
   else if(ds.ci!==undefined){draft.combos[Number(ds.ci)].items[Number(ds.ii)][ds.f]=ds.f==='qty'?Math.max(1,val):val;markDirty()}
-  else if(ds.s){draft.settings[ds.s]=val;markDirty()}
+  else if(ds.s){draft.settings[ds.s]=ds.s==='freeKm'?Math.max(0,Number(t.value)||0):val;markDirty()}
+  else if('storeloc' in ds){const c=parseCoords(t.value);if(c){draft.settings.storeLat=c.lat;draft.settings.storeLng=c.lng;markDirty();render();toast('Ubicación del local tomada. Guardá los cambios.')}}
 });
 document.addEventListener('change',e=>{
   if(e.target.dataset&&'comprob' in e.target.dataset){const t=e.target,f=t.files?.[0];t.value='';if(!f)return;fileToJpeg(f,1100).then(d=>{form.comprob=d;form.transferi=true;renderCart()},()=>toast('No se pudo usar esa imagen'));return}
