@@ -335,6 +335,8 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.ord.soon{opacity:.85;border-style:dashed}
+
 .apr{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:16px;font-weight:700}.apr input{width:24px;height:24px;accent-color:var(--gold);flex:none}.apr small{font-weight:500;color:var(--mute)}
 
 .sheet .sx{position:sticky;top:0;float:right;margin:-6px -4px 0 0;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold);background:#050403cc;color:var(--gold);font-size:30px;line-height:1;z-index:2;box-shadow:0 4px 14px #000a}
@@ -1008,8 +1010,9 @@ function renderCocina(){
 }
 
 /* ---------- ADMIN ---------- */
+let repFlash=0;
 function renderReparto(){
-  const asc=(a,b)=>a.createdAt-b.createdAt,ready=orders.filter(o=>o.mode==='delivery'&&o.status==='listo').sort(asc),going=orders.filter(o=>o.mode==='delivery'&&o.status==='encamino').sort(asc);
+  const asc=(a,b)=>a.createdAt-b.createdAt,coming=orders.filter(o=>o.mode==='delivery'&&kitVis(o)&&['nuevo','prep'].includes(o.status)).sort((a,b)=>a.createdAt-b.createdAt),ready=orders.filter(o=>o.mode==='delivery'&&o.status==='listo').sort(asc),going=orders.filter(o=>o.mode==='delivery'&&o.status==='encamino').sort(asc);
   const card=(o,go)=>{const id=esc(o.id),g=geoUrl(o),tel=String(o.phone||'').replace(/[^\d+]/g,'');return `<article class="ord"><header><b>#${esc(o.num)}</b><span class="mute">${go?'salió '+hora(o.at_encamino):'listo hace '+Math.max(0,Math.floor((Date.now()-num(o.at_listo||o.createdAt))/60000))+' min'}</span></header>
     <div class="addr">${esc(o.address)}</div><div>${esc(o.name)} · ${esc(o.phone)}</div>
     ${g?`<div class="mute" style="font-size:14px">${hasGeo(o)?'El cliente compartió su ubicación GPS':'El cliente pegó su ubicación de Google Maps'}</div>`:''}
@@ -1030,6 +1033,8 @@ function renderReparto(){
   return `<div class="wrap rep">${canc.map(o=>`<article class="ord late"><header><b>#${esc(o.num)}</b><span class="stp no">CANCELADO</span></header><div class="addr">${esc(o.address)}</div><div>${esc(o.name)}</div>
      <div class="cobrar no">No entregar ni cobrar. ${o.status==='cancelado'&&o.at_encamino?'Volvé con el pedido al local.':'No lo retires del local.'}</div><div class="acts"><button class="btn" data-a="rack" data-v="${esc(o.id)}">Entendido</button></div></article>`).join('')}
    <label class="f" style="max-width:320px">Tu nombre<input data-rider value="${esc(rider)}" placeholder="Ej. Juan"></label>
+   ${coming.length?`<section><h2>Próximos · en cocina <span>${coming.length}</span></h2>${coming.map(o=>`<article class="ord soon"><header><b>#${esc(o.num)}</b><span class="mute">${o.status==='prep'?'preparándose':'confirmado'}</span></header><div class="addr">${esc(o.address)}</div>
+     ${isPaid(o)?`<div class="cobrar mpbox" style="padding:8px 10px"><b>✓ Pagado${payOf(o)==='Mercado Pago'?' con Mercado Pago':''} · no cobrar</b></div>`:o.pay==='Mercado Pago'&&o.transferAviso?'<div class="cobrar">Transferencia en verificación</div>':`<div class="cobrar">A cobrar: <b class="money">${money(o.total)}</b>${o.pay==='Efectivo'&&cambioTxt(o)?' · '+esc(cambioTxt(o)):o.pay?' · '+esc(o.pay):''}</div>`}</article>`).join('')}</section>`:''}
    <section><h2>Listos para salir <span>${ready.length}</span></h2>${ready.map(o=>card(o,false)).join('')||'<p class="mute">No hay pedidos esperando. Esta pantalla se actualiza sola.</p>'}</section>
    <section><h2>En camino <span>${going.length}</span></h2>${going.map(o=>card(o,true)).join('')||'<p class="mute">Nada en camino.</p>'}</section></div>`;
 }
@@ -1503,7 +1508,11 @@ render();
   db.doc('menu/access').onSnapshot(s=>{access=s.exists?s.data():null;if((view()==='admin'&&admTab==='accesos')||role==='cajero')render()},()=>{});
   let first=true,prevReady=new Set();
   db.collection('orders').orderBy('createdAt','desc').limit(400).onSnapshot(s=>{
-    const prev=new Set(orders.map(o=>o.id)),prevKit=new Set(orders.filter(kitVis).map(o=>o.id));const raw=s.docs.map(x=>({id:x.id,...x.data()}));if(histLoaded)raw.forEach(o=>hist[o.id]=o);orders=raw.filter(o=>!o.archivado);
+    const prevO=new Map(orders.map(o=>[o.id,o])),prev=new Set(orders.map(o=>o.id)),prevKit=new Set(orders.filter(kitVis).map(o=>o.id));const raw=s.docs.map(x=>({id:x.id,...x.data()}));if(histLoaded)raw.forEach(o=>hist[o.id]=o);orders=raw.filter(o=>!o.archivado);
+    if(!first&&view()==='reparto'){const msgs=[];orders.filter(o=>o.mode==='delivery'&&!['cancelado','entregado'].includes(o.status)).forEach(o=>{const p=prevO.get(o.id);
+        if(p&&!p.paid&&o.paid&&payOf(o)==='Mercado Pago')msgs.push('#'+o.num+': transferencia recibida ✓ — NO cobrar');
+        else if(kitVis(o)&&(!p||!kitVis(p)))msgs.push('#'+o.num+': pedido confirmado para delivery'+(isPaid(o)?' · ya pagado':''))});
+      if(msgs.length){toast(msgs.join(' · '));ding();try{navigator.vibrate&&navigator.vibrate([80,60,80,60,120])}catch(e){}repFlash=Date.now()}}
     if(!first&&view()==='cocina'&&orders.some(o=>kitVis(o)&&o.status==='nuevo'&&!prevKit.has(o.id))){toast('¡Entró un pedido nuevo!');ding()}if(!first&&(view()==='admin'||view()==='cajero')&&orders.some(o=>!prev.has(o.id)&&o.status==='nuevo')){toast('Pedido nuevo: confirmalo para que pase a cocina');ding()}first=false;
     const rd=orders.filter(o=>o.mode==='delivery'&&o.status==='listo').map(o=>o.id);if(view()==='reparto'&&rd.some(id=>!prevReady.has(id)))toast('Hay un pedido listo para salir');prevReady=new Set(rd);
     const vr=orders.filter(o=>o.cobro?.estado==='verificar').map(o=>o.id);if(verInit&&view()==='admin'&&vr.some(id=>!prevVer.has(id)))toast('Nueva transferencia de Mercado Pago para confirmar');prevVer=new Set(vr);
