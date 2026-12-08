@@ -335,6 +335,9 @@ input.auto{border:3px solid var(--gold);background:light-dark(#fff8e1,#2b2410)}
 </style>
 <style>
 /* METAS Y SUGERENCIAS */
+.nban{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#2a1d0b,#6b4410);border:2px solid var(--gold);font-size:16px;box-shadow:0 0 22px #f3c86733}.nban small{flex-basis:100%;color:var(--mute)}
+.nbtn{width:100%;background:linear-gradient(135deg,#2a1d0b,#6b4410)!important;color:var(--g1,#fff0b8)!important;border:2px solid var(--gold)!important}
+
 .dist{border-radius:14px;padding:10px 12px;background:var(--card);border:1.5px solid var(--line);font-size:16px;margin:0 0 10px}.dist.ok{border-color:#1f9d55;background:#1f9d5522}
 
 .ord.soon{opacity:.85;border-style:dashed}
@@ -724,7 +727,7 @@ function trkBar(o){const t=trkInfo(o);
 const ICO_TRAY='<svg class="ico" viewBox="0 0 40 30" aria-hidden="true"><path d="M8 21a12 12 0 0 1 24 0Z" fill="#fff" stroke="#391e0d" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="7.5" r="2.4" fill="#f5b400" stroke="#391e0d" stroke-width="2"/><path d="M14 14a7 7 0 0 1 5-4" fill="none" stroke="#f5b400" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="21" width="34" height="4" rx="2" fill="#f5b400" stroke="#391e0d" stroke-width="2"/><path class="stm" d="M15 4c-2-2 2-3 0-5M25 4c-2-2 2-3 0-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',ICO_MOTO='<svg class="ico" viewBox="0 0 44 30" aria-hidden="true"><rect x="2" y="3" width="13" height="12" rx="2" fill="#e53e2a" stroke="#391e0d" stroke-width="2"/><path d="M5 9h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M4 18h15l4-6h8l3 6" fill="#f5b400" stroke="#391e0d" stroke-width="2.2" stroke-linejoin="round"/><path d="M29 12l-2-6h5" fill="none" stroke="#391e0d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="23" r="4.5" fill="#fff" stroke="#391e0d" stroke-width="2.4"/><circle cx="35" cy="23" r="4.5" fill="#fff" stroke="#391e0d" stroke-width="2.4"/><path class="spd" d="M-6 10h5M-8 15h6M-6 20h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const trkIco=(o,t)=>t.done?'🏠':o.mode==='delivery'&&t.k>=4?ICO_MOTO:ICO_TRAY;
 let trkEnd=null;
-function trackOrder(id){try{localStorage.setItem('aura-ultimo',JSON.stringify({id,at:Date.now()}))}catch(e){}if(myUnsub)myUnsub();if(!db)return;let prev=null;
+function trackOrder(id){try{localStorage.setItem('aura-ultimo',JSON.stringify({id,at:Date.now()}))}catch(e){}if(pushOn())pushEnable(id,false);if(myUnsub)myUnsub();if(!db)return;let prev=null;
   myUnsub=db.doc('orders/'+id).onSnapshot(s=>{if(!s.exists){if(prev||s.metadata&&!s.metadata.fromCache){if(lastOrder?.id===id){lastOrder=null;if(!cart.length&&$('#drawer').classList.contains('open'))closeDrawer();renderBar()}try{const u=JSON.parse(localStorage.getItem('aura-ultimo')||'null');if(u?.id===id)localStorage.removeItem('aura-ultimo')}catch(e){}}return}const o={id,...s.data()},conf=o.confirmado||['prep','listo','encamino','entregado'].includes(o.status);
     if(prev){const pc=prev.confirmado||['prep','listo','encamino','entregado'].includes(prev.status);
       if(conf&&!pc){toast('¡Tu pedido fue confirmado!');ding();if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}}
@@ -795,6 +798,7 @@ function renderCart(){if(cart.length){setTimeout(()=>cliCheck(true),0);setTimeou
      <div class="trk ${canc?'cx':conf?'ok':''}"><div class="trn"><span>Pedido <b>#${esc(o.num)}</b></span><span class="money">${money(total)}</span></div>${canc?'':(()=>{const ti=trkInfo(o);return `<div class="tbar big ${ti.done?'done':''}"><span class="tfill" style="width:${ti.pct}%"></span><span class="tmoto" style="left:${ti.pct}%">${trkIco(o,ti)}</span></div><div class="tpct">${esc(ti.lbl)} · ${ti.pct}%</div>`})()}
       ${canc?'<p style="margin:6px 0 0">Si tenés dudas, escribinos por WhatsApp.</p>':`<ol class="steps">${STEPS.map(([l,on],i)=>`<li class="${on?'on':''} ${on&&!(STEPS[i+1]||[])[1]?'cur':''}"><span></span>${l}</li>`).join('')}</ol>`}</div>
      ${payStep}${payInfo}
+     ${!canc&&stt!=='entregado'&&pushOK()&&Notification.permission!=='granted'&&Notification.permission!=='denied'?`<button class="btn nbtn" data-a="pushon" data-v="${esc(o.id)}">🔔 Avisame en el celular cuando cambie mi pedido</button>`:''}
      ${o.newCoupon?`<div class="box"><b>${role?`El cliente ganó un ${num(s.couponPct)}% para su próxima compra`:`Ganaste un ${num(s.couponPct)}% para tu próxima compra`}</b><p style="margin:6px 0;font-size:24px;font-weight:800;letter-spacing:.06em">${esc(o.newCoupon)}</p><span class="mute">${role?'Queda asociado a su teléfono: le aparece solo cuando vuelva a pedir con ese número.':'Queda asociado a tu teléfono: te aparece cuando vuelvas a pedir con ese número.'}</span></div>`:''}
      <button class="btn ghost" data-a="close">Seguir mirando la carta</button>${['entregado','cancelado'].includes(stt)?'<button class="btn ghost" data-a="trkdone">Cerrar seguimiento</button>':''}</div>`;return}
 
@@ -900,7 +904,7 @@ function printComanda(o){if(!o)return;
   const pago=isPaid(o)?'PAGADO ('+esc(payOf(o)||o.pay)+')':o.pay==='Efectivo'?('EFECTIVO · cobrar '+money(tot)+(pc>tot?' · paga con '+money(pc)+' · vuelto '+money(pc-tot):'')):'A COBRAR · '+esc(o.pay||'');
   const items=(o.items||[]).map(i=>`<tr><td class="q">${num(i.qty)}</td><td><b>${esc(i.name)}</b>${i.detail?`<div class="d">${esc(i.detail)}</div>`:''}</td></tr>`).join('');
   const html=`<!doctype html><html><head><meta charset="utf-8"><title>Comanda #${esc(o.num)}</title><style>
-  @page{size:80mm auto;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;width:72mm;margin:0 auto;padding:2mm 0 6mm;color:#000;font-size:13px;-webkit-print-color-adjust:exact}
+  *{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;width:72mm;margin:0 auto;padding:2mm 0 6mm;color:#000;font-size:13px;-webkit-print-color-adjust:exact}
   h1{font-size:15px;text-align:center;margin:0 0 2px;letter-spacing:.05em}.c{text-align:center}.n{font-size:30px;font-weight:900;text-align:center;margin:4px 0}
   .m{font-size:20px;font-weight:900;text-align:center;border:2px solid #000;padding:3px;margin:4px 0}hr{border:0;border-top:1px dashed #000;margin:6px 0}
   table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:3px 0;font-size:16px}td.q{width:12mm;font-size:20px;font-weight:900}.d{font-size:13px}
@@ -912,6 +916,7 @@ function printComanda(o){if(!o)return;
   </body></html>`;
   let fr=document.getElementById('prtFrame');if(fr)fr.remove();fr=document.createElement('iframe');fr.id='prtFrame';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(fr);
   const dd=fr.contentWindow.document;dd.open();dd.write(html);dd.close();
+  setTimeout(()=>{try{const bd=dd.body,mm=Math.ceil((Math.max(bd.scrollHeight,bd.offsetHeight)+40)*25.4/96)+8,st=dd.createElement('style');st.textContent=`@page{size:80mm ${Math.max(60,mm)}mm;margin:0}tr,div{page-break-inside:avoid;break-inside:avoid}`;dd.head.appendChild(st)}catch(e){}},120);
   setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){const w=open('','_blank');if(w){w.document.write(html);w.document.close();w.focus();w.print()}}},250);
   if(o.id&&db)db.doc('orders/'+o.id).update({impreso:true,impresoAt:Date.now()}).catch(()=>{})}
 async function applyCoupon(code){
@@ -1330,7 +1335,7 @@ function remoteDB(URL,KEY){
     onSnapshot:(n,err)=>{if(!csubs.has(col))csubs.set(col,new Set());if(!cols.has(col))cols.set(col,{since:0,rows:new Map(),o:ord?.[0]||null,lim});
       const f=()=>n(run(col,fl,ord,lim));csubs.get(col).add(f);if(cols.get(col).ready)setTimeout(f,0);else kick();return()=>csubs.get(col).delete(f)},
     doc:id=>docRef(col+'/'+(id||Date.now().toString(36)+Math.random().toString(36).slice(2,6)))});
-  return {remote:true,doc:docRef,collection:c=>query(c),login:h=>rpc('aura_login',{h}),lookup:ph=>rpc('aura_lookup',{ph}),refresh:kick};
+  return {remote:true,doc:docRef,collection:c=>query(c),login:h=>rpc('aura_login',{h}),lookup:ph=>rpc('aura_lookup',{ph}),rpc:(fn,a)=>rpc(fn,a),refresh:kick};
 }
 /* ---------- RENDER + EVENTOS ---------- */
 function renderNav(){
@@ -1352,19 +1357,34 @@ async function staffLogin(){
   if(Date.now()<lockUntil){staff.err='Demasiados intentos. Esperá unos segundos.';renderStaff();return}
   if(!k){staff.err='Ingresá la clave.';renderStaff();return}
   if(db?.remote){let r=null;const hk=await hashKey(k);try{r=await db.login(hk)}catch(e){staff.err='Sin conexión. Probá de nuevo.';renderStaff();return}
-    if(r&&(r===staff.r||r==='admin')){role=staff.r;admTab='';try{localStorage.setItem('aura-h',hk);localStorage.setItem('aura-rol',role)}catch(e){}fails=0;staff=null;renderStaff();db.refresh();if(role==='admin'||role==='cajero')setTimeout(loadHist,800);location.hash=role;render();return}
+    if(r&&(r===staff.r||r==='admin')){setTimeout(()=>{if(pushOn())pushEnable(null,false);else render()},300);role=staff.r;admTab='';try{localStorage.setItem('aura-h',hk);localStorage.setItem('aura-rol',role)}catch(e){}fails=0;staff=null;renderStaff();db.refresh();if(role==='admin'||role==='cajero')setTimeout(loadHist,800);location.hash=role;render();return}
     fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}staff.err='Clave incorrecta.';renderStaff();return}
   if(!access){staff.err='Todavía no se cargaron los accesos. Probá en unos segundos.';renderStaff();return}
   if(await hashKey(k)===(access[staff.r]||DEFK[staff.r])){role=staff.r;admTab='';if(role==='admin'||role==='cajero')loadHist();fails=0;try{localStorage.setItem('aura-rol',role)}catch(e){}staff=null;renderStaff();location.hash=role;render();return}
   fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}staff.err='Clave incorrecta.';renderStaff();
 }
-function logout(){role=null;scr='home';q='';try{localStorage.removeItem('aura-rol');localStorage.removeItem('aura-h')}catch(e){}if(db?.refresh)db.refresh();staff=null;renderStaff();history.replaceState(null,'',location.pathname+location.search);render()}
+function logout(){setTimeout(()=>{if(pushOn())pushEnable(null,false)},300);role=null;scr='home';q='';try{localStorage.removeItem('aura-rol');localStorage.removeItem('aura-h')}catch(e){}if(db?.refresh)db.refresh();staff=null;renderStaff();history.replaceState(null,'',location.pathname+location.search);render()}
+const VAPID='BDyfd302_twNZPyZiTsA8dFMY5IiyIbz3Ph0_ouIZxk-tG_SbFQRx6Rhl_XT_-kbs82ZYzUzXVMGRPHDLTkMc8w';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushOn=()=>pushOK()&&Notification.permission==='granted';
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushEnable(orderId,ask){try{
+  if(!pushOK()){if(ask)toast(/iPhone|iPad/.test(navigator.userAgent)?'En iPhone: primero instalá la app (Compartir → Agregar a inicio) y abrila desde el ícono':'Este navegador no permite avisos');return false}
+  if(!db?.rpc){if(ask)toast('Los avisos funcionan en la versión publicada');return false}
+  if(Notification.permission!=='granted'){if(!ask)return false;const r=await Notification.requestPermission();if(r!=='granted'){toast('Avisos bloqueados: habilitalos en la configuración del navegador');render();return false}}
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  let hk=null;try{hk=localStorage.getItem('aura-h')}catch(e){}
+  await db.rpc('aura_push_sub',{sub:sub.toJSON(),h:hk,order_id:orderId||null,off:false});
+  if(ask){toast('🔔 Avisos activados en este teléfono');render();if($('#drawer')?.classList.contains('open'))renderCart()}return true}catch(e){if(ask)toast('No se pudieron activar los avisos');return false}}
+function notifBanner(){if(!pushOK()||Notification.permission==='granted')return '';
+  return `<div class="wrap"><div class="nban"><span>🔔 <b>Activá los avisos</b> para que el teléfono suene cuando haya algo nuevo, aunque la app esté cerrada.</span>${Notification.permission==='denied'?'<small>Están bloqueados: habilitalos en la configuración del navegador (candado ▸ Notificaciones).</small>':'<button class="btn" data-a="pushon">Activar avisos</button>'}</div></div>`}
 function render(){
   const v=view();document.body.dataset.v=v;renderNav();const mb=$('.menu');if(mb)mb.hidden=!role&&location.hash!=='#personal';
   const app=$('#app');
   if(!cat){app.innerHTML=`<div class="empty">${esc(loadMsg)}</div>`;renderBar();return}
   const y=scrollY;
-  if(v==='cliente'){app.innerHTML=renderCliente();renderGrid()}else if(v==='admin')app.innerHTML=renderAdmin();else if(v==='reparto')app.innerHTML=renderReparto();else if(v==='cajero')app.innerHTML=renderCajero();else app.innerHTML=renderCocina();
+  if(v==='cliente'){app.innerHTML=renderCliente();renderGrid()}else if(v==='admin')app.innerHTML=notifBanner()+renderAdmin();else if(v==='reparto')app.innerHTML=notifBanner()+renderReparto();else if(v==='cajero')app.innerHTML=notifBanner()+renderCajero();else app.innerHTML=notifBanner()+renderCocina();
   if(v!=='cliente')closeDrawer();scrollTo(0,y);renderBar();updArq();
 }
 const openDrawer=()=>{if(prof){if(!form.name)form.name=prof.name||'';if(!form.phone)form.phone=prof.phone||'';if(!form.address&&!editProf){form.address=prof.address||'';form.geo=prof.geo||null}}renderCart();$('#drawer').classList.add('open');$('#shade').hidden=false};
@@ -1389,6 +1409,7 @@ document.addEventListener('click',e=>{
   else if(a==='trkdone'){lastOrder=null;if(myUnsub)myUnsub();myUnsub=null;try{localStorage.removeItem('aura-ultimo')}catch(e){}closeDrawer();renderBar()}
   else if(a==='comanda'){printComanda(orders.find(x=>x.id===v))}
   else if(a==='autoprint'){try{localStorage.setItem('aura-autoprint',b.checked?'1':'0')}catch(e){}toast(b.checked?'Se va a imprimir la comanda al confirmar cada pedido':'Impresión automática desactivada')}
+  else if(a==='pushon'){pushEnable(v||null,true)}
   else if(a==='confped'){const oc=orders.find(x=>x.id===v);if(oc&&oc.pay==='Mercado Pago'&&oc.transferAviso&&!oc.paid){toast('Primero confirmá que llegó la transferencia');return}db?.doc('orders/'+v).update({confirmado:true,confirmAt:Date.now()}).then(()=>toast('Pedido confirmado: el cliente ya lo ve'),()=>toast('No se pudo confirmar'));try{if(localStorage.getItem('aura-autoprint')==='1'){const oc=orders.find(x=>x.id===v);if(oc)printComanda({...oc,confirmado:true})}}catch(e){}}
   else if(a==='transferi'){form.transferi=!form.transferi;renderCart()}
   else if(a==='comprobdel'){form.comprob='';renderCart()}
@@ -1534,7 +1555,7 @@ render();
   db.collection('rewards').onSnapshot(s=>{rewards={};s.docs.forEach(x=>rewards[x.id]=x.data());if(view()==='admin')render()},()=>{});
   db.doc('menu/fidelidad').onSnapshot(s=>{fidDoc=s.exists?s.data():null;if(view()==='admin'&&admTab==='clientes')render()},()=>{});
   if(role==='admin'||role==='cajero')loadHist();
-  setTimeout(syncMyCoupons,1500);setInterval(syncMyCoupons,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncMyCoupons()});
+  setTimeout(syncMyCoupons,1500);setTimeout(()=>{if(pushOn())pushEnable(null,false)},2500);setInterval(syncMyCoupons,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncMyCoupons()});
   try{const u=JSON.parse(localStorage.getItem('aura-ultimo')||'null');if(u&&Date.now()-u.at<12*3600e3)trackOrder(u.id)}catch(e){}
   db.doc('menu/access').onSnapshot(s=>{access=s.exists?s.data():null;if((view()==='admin'&&admTab==='accesos')||role==='cajero')render()},()=>{});
   let first=true,prevReady=new Set();
