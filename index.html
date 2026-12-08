@@ -873,7 +873,7 @@ function printComanda(o){if(!o)return;
   const pago=isPaid(o)?'PAGADO ('+esc(payOf(o)||o.pay)+')':o.pay==='Efectivo'?('EFECTIVO · cobrar '+money(tot)+(pc>tot?' · paga con '+money(pc)+' · vuelto '+money(pc-tot):'')):'A COBRAR · '+esc(o.pay||'');
   const items=(o.items||[]).map(i=>`<tr><td class="q">${num(i.qty)}</td><td><b>${esc(i.name)}</b>${i.detail?`<div class="d">${esc(i.detail)}</div>`:''}</td></tr>`).join('');
   const html=`<!doctype html><html><head><meta charset="utf-8"><title>Comanda #${esc(o.num)}</title><style>
-  @page{size:80mm auto;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;width:74mm;margin:0;color:#000;font-size:13px}
+  @page{size:80mm auto;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;width:72mm;margin:0 auto;padding:2mm 0 6mm;color:#000;font-size:13px;-webkit-print-color-adjust:exact}
   h1{font-size:15px;text-align:center;margin:0 0 2px;letter-spacing:.05em}.c{text-align:center}.n{font-size:30px;font-weight:900;text-align:center;margin:4px 0}
   .m{font-size:20px;font-weight:900;text-align:center;border:2px solid #000;padding:3px;margin:4px 0}hr{border:0;border-top:1px dashed #000;margin:6px 0}
   table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:3px 0;font-size:16px}td.q{width:12mm;font-size:20px;font-weight:900}.d{font-size:13px}
